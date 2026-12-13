@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST
 
+from app.auth_routes import router as auth_router
 from app.config import get_settings
 from app.db import check_db_ready, dispose_engine
 from app.logging_config import configure_logging, request_id_ctx
@@ -109,6 +110,8 @@ def create_app() -> FastAPI:
     @app.get("/metrics", tags=["observability"])
     async def metrics() -> Response:
         return Response(content=render_metrics(), media_type=CONTENT_TYPE_LATEST)
+
+    app.include_router(auth_router)
 
     return app
 
