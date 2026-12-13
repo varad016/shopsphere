@@ -43,6 +43,9 @@ python -m app.seed
 # Start service
 uvicorn app.main:app --host 0.0.0.0 --port 8003
 
-# Run tests
+# Run unit & API tests
 pytest -v
+
+# Run including real PostgreSQL concurrency tests (against a running PostgreSQL DB)
+TEST_DATABASE_URL="postgresql+asyncpg://shopsphere:shopsphere@<host>:5432/shopsphere" pytest -v
 ```
