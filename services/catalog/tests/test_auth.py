@@ -83,3 +83,29 @@ async def test_login_case_insensitive_and_me_endpoint(client: AsyncClient) -> No
         headers={"Authorization": "Bearer not-a-jwt"},
     )
     assert me_bad_token.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_rejects_passwords_exceeding_72_utf8_bytes_with_422(client: AsyncClient) -> None:
+    ascii_73 = "a" * 73
+    multibyte_74_bytes = ("a" * 70) + "éé"  # 72 chars, 74 UTF-8 bytes
+
+    for bad_pw in (ascii_73, multibyte_74_bytes):
+        reg = await client.post(
+            "/api/auth/register",
+            json={
+                "email": "longpw@example.com",
+                "password": bad_pw,
+                "full_name": "Long Password",
+            },
+        )
+        assert reg.status_code == 422
+
+        login = await client.post(
+            "/api/auth/login",
+            json={
+                "email": "longpw@example.com",
+                "password": bad_pw,
+            },
+        )
+        assert login.status_code == 422

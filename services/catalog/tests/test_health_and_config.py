@@ -1,4 +1,5 @@
 import os
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -62,3 +63,36 @@ async def test_health_live_ready_and_metrics() -> None:
     assert metrics.status_code == 200
     assert "http_requests_total" in metrics.text
     assert "http_request_duration_seconds" in metrics.text
+
+
+@pytest.mark.asyncio
+async def test_health_ready_returns_503_only_on_postgres_down_and_reports_redis_status() -> None:
+    get_settings.cache_clear()
+    app = create_app()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        with (
+            patch("app.main.check_db_ready", new=AsyncMock(return_value=True)),
+            patch("app.main.check_redis_ready", new=AsyncMock(return_value=True)),
+        ):
+            r_both_up = await client.get("/health/ready")
+
+        with (
+            patch("app.main.check_db_ready", new=AsyncMock(return_value=True)),
+            patch("app.main.check_redis_ready", new=AsyncMock(return_value=False)),
+        ):
+            r_redis_down = await client.get("/health/ready")
+
+        with (
+            patch("app.main.check_db_ready", new=AsyncMock(return_value=False)),
+            patch("app.main.check_redis_ready", new=AsyncMock(return_value=True)),
+        ):
+            r_pg_down = await client.get("/health/ready")
+
+    assert r_both_up.status_code == 200
+    assert r_both_up.json() == {"status": "ready", "postgres": True, "redis": True}
+
+    assert r_redis_down.status_code == 200
+    assert r_redis_down.json() == {"status": "degraded", "postgres": True, "redis": False}
+
+    assert r_pg_down.status_code == 503
+    assert r_pg_down.json() == {"status": "not_ready", "postgres": False, "redis": True}

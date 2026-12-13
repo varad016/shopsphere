@@ -186,3 +186,73 @@ async def test_product_reads_fallback_to_postgres_when_redis_fails(
         assert detail_resp.json()["name"] == "Resilient Keyboard"
     finally:
         asgi_app.dependency_overrides.pop(get_redis, None)
+
+
+@pytest.mark.asyncio
+async def test_list_products_update_between_db_query_and_cache_write(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin_token = await _create_user_and_token("admin-race@example.com", UserRole.ADMIN)
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    created = await client.post(
+        "/api/products",
+        json={
+            "sku": "RACE-001",
+            "name": "Race Keyboard",
+            "description": "Original",
+            "price_cents": 5000,
+            "category": "Race",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    pid = created.json()["id"]
+
+    import app.product_routes as product_routes
+
+    original_set = product_routes.set_cached_product_list
+    injected = {"done": False}
+
+    async def intercepting_set_cached_product_list(
+        redis_client,
+        version,
+        limit,
+        offset,
+        category,
+        search,
+        payload,
+    ):
+        if not injected["done"]:
+            injected["done"] = True
+            upd = await client.put(
+                f"/api/products/{pid}",
+                json={"price_cents": 7777},
+                headers=headers,
+            )
+            assert upd.status_code == 200
+        return await original_set(
+            redis_client,
+            version,
+            limit,
+            offset,
+            category,
+            search,
+            payload,
+        )
+
+    monkeypatch.setattr(
+        product_routes,
+        "set_cached_product_list",
+        intercepting_set_cached_product_list,
+    )
+
+    first = await client.get("/api/products", params={"category": "Race"})
+    assert first.status_code == 200
+    assert injected["done"] is True
+
+    # Next read MUST see updated 7777, not stale 5000 poisoned into the new cache version
+    second = await client.get("/api/products", params={"category": "Race"})
+    assert second.status_code == 200
+    assert second.json()["items"][0]["price_cents"] == 7777

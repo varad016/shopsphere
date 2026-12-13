@@ -76,13 +76,13 @@ async def set_cached_product(
 
 async def get_cached_product_list(
     redis_client: aioredis.Redis,
+    version: int | None,
     limit: int,
     offset: int,
     category: str | None,
     search: str | None,
 ) -> dict | None:
     """Fetch cached product list response from Redis, returning None on miss or error."""
-    version = await get_list_version(redis_client)
     if version is None:
         return None
     key = product_list_key(version, limit, offset, category, search)
@@ -101,6 +101,7 @@ async def get_cached_product_list(
 
 async def set_cached_product_list(
     redis_client: aioredis.Redis,
+    version: int | None,
     limit: int,
     offset: int,
     category: str | None,
@@ -108,7 +109,6 @@ async def set_cached_product_list(
     payload: dict,
 ) -> None:
     """Store a versioned product list response in Redis; ignores Redis errors."""
-    version = await get_list_version(redis_client)
     if version is None:
         return
     key = product_list_key(version, limit, offset, category, search)

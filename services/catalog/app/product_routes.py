@@ -12,6 +12,7 @@ from app.models import Product, User, utc_now
 from app.product_cache import (
     get_cached_product,
     get_cached_product_list,
+    get_list_version,
     invalidate_product_cache,
     set_cached_product,
     set_cached_product_list,
@@ -55,7 +56,10 @@ async def list_products(
     session: AsyncSession = Depends(get_db),
     redis_client: aioredis.Redis = Depends(get_redis),
 ) -> ProductListResponse:
-    cached = await get_cached_product_list(redis_client, limit, offset, category, search)
+    cache_version = await get_list_version(redis_client)
+    cached = await get_cached_product_list(
+        redis_client, cache_version, limit, offset, category, search
+    )
     if cached is not None:
         return ProductListResponse.model_validate(cached)
 
@@ -91,6 +95,7 @@ async def list_products(
     )
     await set_cached_product_list(
         redis_client,
+        cache_version,
         limit,
         offset,
         category,

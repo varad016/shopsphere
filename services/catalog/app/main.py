@@ -99,14 +99,18 @@ def create_app() -> FastAPI:
     async def health_ready() -> JSONResponse:
         db_ok = await check_db_ready()
         redis_ok = await check_redis_ready()
-        if db_ok and redis_ok:
+        if db_ok:
             return JSONResponse(
                 status_code=200,
-                content={"status": "ready", "postgres": True, "redis": True},
+                content={
+                    "status": "ready" if redis_ok else "degraded",
+                    "postgres": True,
+                    "redis": redis_ok,
+                },
             )
         return JSONResponse(
             status_code=503,
-            content={"status": "not_ready", "postgres": db_ok, "redis": redis_ok},
+            content={"status": "not_ready", "postgres": False, "redis": redis_ok},
         )
 
     @app.get("/metrics", tags=["observability"])
