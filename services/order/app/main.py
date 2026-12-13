@@ -1,14 +1,16 @@
+import asyncio
 import logging
 import time
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST
 
+from app.clients import ServiceHttpClient
 from app.config import get_settings
-from app.db import check_db_ready, dispose_engine
+from app.db import check_db_ready, dispose_engine, get_session_factory
 from app.logging_config import configure_logging, request_id_ctx
 from app.metrics import (
     HTTP_REQUESTS_TOTAL,
@@ -16,20 +18,65 @@ from app.metrics import (
     HTTP_REQUEST_ERRORS_TOTAL,
     render_metrics,
 )
+from app.recovery import recover_once
+from app.routes import router as order_router
+from app.sqs import SqsPublisher
 
 logger = logging.getLogger(__name__)
 
 
+async def _recovery_loop(
+    stop_event: asyncio.Event,
+    service_client: ServiceHttpClient,
+    sqs_publisher: SqsPublisher,
+) -> None:
+    """Periodic multi-replica-safe background recovery worker."""
+    settings = get_settings()
+    session_factory = get_session_factory()
+    while not stop_event.is_set():
+        try:
+            await recover_once(session_factory, service_client, sqs_publisher, settings)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.error("Order recovery sweep failed", extra={"error": str(exc)})
+
+        with suppress(TimeoutError):
+            await asyncio.wait_for(
+                stop_event.wait(),
+                timeout=settings.recovery_interval_seconds,
+            )
+
+
 @asynccontextmanager
-async def lifespan(_: FastAPI):
-    """Validate configuration, configure logging, and dispose resources on shutdown."""
+async def lifespan(app: FastAPI):
+    """Validate configuration, initialize clients/recovery loop, and shut down gracefully."""
     settings = get_settings()
     configure_logging(service_name=settings.service_name, log_level=settings.log_level)
+
+    service_client = ServiceHttpClient(settings)
+    sqs_publisher = SqsPublisher()
+    app.state.service_client = service_client
+    app.state.sqs_publisher = sqs_publisher
+
+    stop_event = asyncio.Event()
+    recovery_task: asyncio.Task | None = None
+    if settings.recovery_enabled:
+        recovery_task = asyncio.create_task(
+            _recovery_loop(stop_event, service_client, sqs_publisher)
+        )
+
     logger.info("Order service starting", extra={"port": settings.port})
     try:
         yield
     finally:
         logger.info("Order service shutting down")
+        stop_event.set()
+        if recovery_task is not None:
+            recovery_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await recovery_task
+        await service_client.close()
         await dispose_engine()
 
 
@@ -99,6 +146,8 @@ def create_app() -> FastAPI:
     @app.get("/metrics", tags=["observability"])
     async def metrics() -> Response:
         return Response(content=render_metrics(), media_type=CONTENT_TYPE_LATEST)
+
+    app.include_router(order_router)
 
     return app
 
