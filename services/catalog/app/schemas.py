@@ -84,3 +84,36 @@ class ProductListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class CartItemAddRequest(BaseModel):
+    """Request payload to add/increment an item in the cart."""
+
+    product_id: UUID
+    quantity: int = Field(gt=0, le=1000)
+
+
+class CartItemUpdateRequest(BaseModel):
+    """Request payload to set an item's quantity in the cart."""
+
+    quantity: int = Field(ge=0, le=1000)
+
+
+class CartItemOut(BaseModel):
+    """Enriched line item in a user's cart."""
+
+    product_id: UUID
+    name: str
+    price_cents: int
+    currency: str
+    quantity: int
+    line_total_cents: int
+
+
+class CartResponse(BaseModel):
+    """Shopping cart response."""
+
+    user_id: UUID
+    items: list[CartItemOut]
+    total_cents: int
+    ttl_seconds: int
