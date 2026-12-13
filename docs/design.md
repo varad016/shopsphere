@@ -102,9 +102,10 @@ Calls from `order` to `catalog` and `inventory` use an async `httpx` client conf
 - **Retry policy**: Retry on network/connect errors, read/write timeouts, and HTTP `5xx` responses (`502`, `503`, `504`). Never retry `4xx` responses (`400`, `401`, `403`, `404`, `409`, `422`).
 
 **Worst-case saga time vs. `ORDER_STUCK_TIMEOUT_SECONDS`**:
-- Let `per_call_budget = (HTTP_MAX_RETRIES + 1) * HTTP_TIMEOUT_SECONDS + sum(backoff_delays)`.
-- During the `PENDING` phase, the saga fetches product details from `catalog` (up to `1` batch/item phase) and calls `inventory/reserve` (`1` call), plus simulated payment and DB writes.
-- `worst_case_saga_seconds = 2 * per_call_budget + PAYMENT_TIMEOUT_SECONDS + 10` (with defaults `HTTP_TIMEOUT_SECONDS=3.0`, `HTTP_MAX_RETRIES=2`, `HTTP_BACKOFF_BASE_SECONDS=0.25`, `per_call_budget ≈ 10s`, so `worst_case_saga_seconds ≈ 30s`).
+- Orders are limited to at most `20` distinct items (`MAX_ORDER_ITEMS = 20`; duplicate `product_id`s are merged before counting, and > 20 distinct items returns `422 Unprocessable Entity`).
+- Let `per_call_budget = (HTTP_MAX_RETRIES + 1) * HTTP_TIMEOUT_SECONDS + sum(backoff_delays)` (with defaults `HTTP_TIMEOUT_SECONDS=3.0`, `HTTP_MAX_RETRIES=2`, `HTTP_BACKOFF_BASE_SECONDS=0.25`, `per_call_budget ≈ 10s`).
+- During checkout, `order` fetches the distinct products from `catalog` **concurrently** (`asyncio.gather` / `TaskGroup`) bounded by an overall deadline `CATALOG_FETCH_DEADLINE_SECONDS` (default `10.0s`), before calling `inventory/reserve` (`1` call with `per_call_budget`).
+- `worst_case_saga_seconds = CATALOG_FETCH_DEADLINE_SECONDS + per_call_budget + PAYMENT_TIMEOUT_SECONDS + 10` (with defaults `10 + 10 + 0 + 10 = 30s`).
 - `ORDER_STUCK_TIMEOUT_SECONDS` defaults to `120` seconds and **must** strictly exceed `worst_case_saga_seconds`; `order` validates this invariant at startup and refuses invalid configuration where `ORDER_STUCK_TIMEOUT_SECONDS <= worst_case_saga_seconds`.
 
 ---
@@ -234,7 +235,7 @@ All cart endpoints require `Authorization: Bearer <jwt>`. Cart state is stored i
 #### Seed Data & Matching Inventory Stock
 
 Both `services/catalog` and `services/inventory` ship with idempotent seed commands (`python -m app.seed`). To ensure seeded catalog products and inventory stock share the exact same `product_id` UUIDs without cross-database reads or runtime coupling between `catalog` and `inventory`:
-- Both seed modules define the same fixed UUIDv5 namespace (`SHOPSPHERE_PRODUCT_NAMESPACE = UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")` or dedicated fixed UUIDv4 constants) and the same canonical seed SKU list (`SHOP-001` through `SHOP-008`), deriving `product_id = uuid5(SHOPSPHERE_PRODUCT_NAMESPACE, sku)` deterministically.
+- Both seed modules use **only** `uuid.uuid5` with the exact same namespace constant (`SHOPSPHERE_PRODUCT_NAMESPACE = UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")`) and the same canonical seed SKU list (`SHOP-001` through `SHOP-008`), deriving `product_id = uuid5(SHOPSPHERE_PRODUCT_NAMESPACE, sku)` deterministically. Both `services/catalog` and `services/inventory` include a unit test asserting the exact UUIDv5 produced for `SHOP-001`.
 - `services/catalog/app/seed.py` upserts those 8 products (plus a seeded customer and seeded admin user configured via `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` or skipped if unset).
 - `services/inventory/app/seed.py` upserts initial `available` quantities into `inventory.stock_items` for those exact deterministic `product_id`s.
 - Because the IDs are deterministic from SKU, `catalog` and `inventory` seed scripts can run independently in any order. For products created later by an admin via `POST /api/products`, an internal operator/setup call seeds stock via `PUT /internal/inventory/stock/{product_id}`.
@@ -267,7 +268,8 @@ Optionally enforces `X-Internal-Token` header if `INTERNAL_API_TOKEN` is set.
     2. If found:
        - `RESERVED` with identical normalized `{product_id, quantity}` set -> `200 OK` `{ "order_id": "uuid", "status": "RESERVED", "items": [...] }` (idempotent).
        - `RESERVED` with different items -> `409 Conflict`.
-       - `COMMITTED` -> `200 OK` if items match (or `409 Conflict`? Returning `409 Conflict` prevents mutating a finalized reservation, or `200` if replay; wait: a late retry after commit shouldn't happen, so `409 Conflict` is safer if items differ, and `409 Conflict` on `RELEASED` tombstone prevents a delayed out-of-order reserve!).
+       - `COMMITTED` with identical normalized `{product_id, quantity}` set -> `200 OK` `{ "order_id": "uuid", "status": "COMMITTED", "items": [...] }` (idempotent).
+       - `COMMITTED` with different items -> `409 Conflict`.
        - `RELEASED` -> `409 Conflict` (tombstone blocks delayed out-of-order reserve).
     3. If not found:
        - Locks requested `stock_items` rows in deterministic ascending `product_id` order (`SELECT ... FROM inventory.stock_items WHERE product_id IN (...) ORDER BY product_id FOR UPDATE`) to prevent deadlocks and overselling.
@@ -314,6 +316,8 @@ All `/api/orders*` endpoints require `Authorization: Bearer <jwt>`. The service 
       ]
     }
     ```
+    - Orders are limited to at most `20` distinct items (`MAX_ORDER_ITEMS = 20`); duplicate `product_id`s are merged by summing quantities before counting distinct items, and exceeding `20` distinct items returns `422 Unprocessable Entity`.
+    - Product metadata and prices are fetched from `catalog` concurrently within `CATALOG_FETCH_DEADLINE_SECONDS`.
   - **Idempotency & Concurrent `Idempotency-Key` Conflict Handling**:
     1. Compute `request_hash = sha256(canonical_sorted_items)`.
     2. Look up `SELECT ... FROM orders.orders WHERE user_id = :user_id AND idempotency_key = :key`:
@@ -344,7 +348,7 @@ All `/api/orders*` endpoints require `Authorization: Bearer <jwt>`. The service 
     - **Payment failed** (`status = "FAILED"`): returns **`201 Created`** (or `200 OK` on idempotent replay) with the persisted Order JSON (`status: "FAILED"`, `payment_status: "FAILED"`, `stock_status: "RELEASED"` or `"RELEASE_PENDING"` if release recovery is pending, `failure_reason: "payment_failed"`).
     - **Validation / Bad Input**: `400 Bad Request` (missing `Idempotency-Key`, empty items, unknown/inactive product).
     - **Idempotency payload conflict**: `409 Conflict` (same `Idempotency-Key` reused with a different item list).
-  - **Frontend cart clearing rule**: The frontend clears the cart (`DELETE /api/cart`) **only** when the returned order has `status === "CONFIRMED"`. When `status === "FAILED"` (insufficient stock or failed payment), the frontend preserves the cart and displays `failure_reason` so the user can adjust quantities or retry with a fresh `Idempotency-Key`.
+  - **Frontend cart clearing & `PENDING` polling**: The frontend clears the cart (`DELETE /api/cart`) **only** when the order reaches `status === "CONFIRMED"`. If `POST /api/orders` (or a concurrent `Idempotency-Key` replay) returns `status === "PENDING"`, the frontend navigates to the order status view and polls `GET /api/orders/{order_id}` until `status` transitions to `CONFIRMED` (at which point it clears the cart) or `FAILED`. When `status === "FAILED"` (insufficient stock or failed payment), the frontend preserves the cart and displays `failure_reason` so the user can adjust quantities or retry with a fresh `Idempotency-Key`.
 
 - **`GET /api/orders`**
   - Query params: `limit` (default `20`, max `100`), `offset` (default `0`).
