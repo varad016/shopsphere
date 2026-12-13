@@ -23,8 +23,11 @@ See `.env.example`. Required at runtime:
 
 ```bash
 python -m venv .venv
-# Activate venv, then:
+# Activate venv, then install runtime dependencies:
 pip install -r requirements.txt
+
+# Or install runtime + test dependencies:
+pip install -r requirements-dev.txt
 
 # Run migrations (standalone, never on startup)
 alembic upgrade head
@@ -35,7 +38,7 @@ python -m app.seed
 # Start service
 uvicorn app.main:app --host 0.0.0.0 --port 8001
 
-# Run integration tests against PostgreSQL + Redis
+# Run integration tests against PostgreSQL + Redis (requires requirements-dev.txt)
 TEST_DATABASE_URL="postgresql+asyncpg://postgres:test@<host>:5432/catalog_test" \
 TEST_REDIS_URL="redis://<host>:6379/1" \
 pytest -v

@@ -31,8 +31,11 @@ Optional:
 
 ```bash
 python -m venv .venv
-# Activate venv, then:
+# Activate venv, then install runtime dependencies:
 pip install -r requirements.txt
+
+# Or install runtime + test dependencies:
+pip install -r requirements-dev.txt
 
 # Run migrations (standalone, never on startup)
 alembic upgrade head
@@ -43,7 +46,7 @@ python -m app.seed
 # Start service
 uvicorn app.main:app --host 0.0.0.0 --port 8003
 
-# Run unit & API tests
+# Run unit & API tests (requires requirements-dev.txt)
 pytest -v
 
 # Run including real PostgreSQL concurrency tests (against a running PostgreSQL DB)
