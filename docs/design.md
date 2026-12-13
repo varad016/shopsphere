@@ -77,7 +77,7 @@ Standard JSON log record fields:
 ### 3.2 Health & Prometheus Metrics
 
 - **`GET /health/live`**: Liveness probe. Returns `200 OK` (`{"status": "ok"}`) while the process (and for `notification-worker`, the consumer loop task) is alive; returns `503` if the consumer loop has crashed unexpectedly.
-- **`GET /health/ready`**: Readiness probe. Verifies connectivity to required backing stores (`SELECT 1` on PostgreSQL; `PING` on Redis for `catalog`). Returns `200 OK` or `503 Service Unavailable`.
+- **`GET /health/ready`**: Readiness probe. Verifies PostgreSQL connectivity (`SELECT 1`). Returns `503 Service Unavailable` if PostgreSQL is down. For `catalog`, also checks Redis (`PING`) and reports Redis status in the response body (`{"status": "ready" | "degraded", "postgres": true, "redis": true | false}` with `200 OK` when PostgreSQL is up, since product reads fall back to PostgreSQL).
 - **`GET /metrics`**: Prometheus exposition format (`text/plain; version=0.0.4`):
   - HTTP services (`catalog`, `inventory`, `order`):
     - `http_requests_total{service, method, path, status_code}` (Counter)
