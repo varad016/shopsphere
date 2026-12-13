@@ -17,6 +17,7 @@ from app.metrics import (
     render_metrics,
 )
 from app.routes import router as inventory_router
+from app.service import InsufficientStockError
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +101,21 @@ def create_app() -> FastAPI:
     @app.get("/metrics", tags=["observability"])
     async def metrics() -> Response:
         return Response(content=render_metrics(), media_type=CONTENT_TYPE_LATEST)
+
+    @app.exception_handler(InsufficientStockError)
+    async def insufficient_stock_handler(
+        _: Request,
+        exc: InsufficientStockError,
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": "Insufficient stock",
+                "product_id": str(exc.product_id),
+                "requested": exc.requested,
+                "available": exc.available,
+            },
+        )
 
     app.include_router(inventory_router)
 

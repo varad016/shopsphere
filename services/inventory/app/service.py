@@ -18,6 +18,16 @@ from app.schemas import (
 logger = logging.getLogger(__name__)
 
 
+class InsufficientStockError(Exception):
+    """Raised when available stock cannot satisfy a reservation request."""
+
+    def __init__(self, product_id: UUID, requested: int, available: int) -> None:
+        self.product_id = product_id
+        self.requested = requested
+        self.available = available
+        super().__init__("Insufficient stock")
+
+
 def _to_stock_response(stock: StockItem) -> StockResponse:
     return StockResponse(
         product_id=stock.product_id,
@@ -137,6 +147,19 @@ async def reserve_stock(
             ).scalars().all()
             stock_by_pid = {row.product_id: row for row in stock_rows}
 
+            # Re-check reservation after acquiring stock_items locks: a concurrent
+            # request for the same order_id may have committed while we waited.
+            existing_res = (
+                await session.execute(
+                    select(Reservation)
+                    .where(Reservation.order_id == order_id)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if existing_res is not None:
+                return _handle_existing_reservation(existing_res, items)
+
             for item in items:
                 stock = stock_by_pid.get(item.product_id)
                 if stock is None:
@@ -145,14 +168,10 @@ async def reserve_stock(
                         detail=f"Stock record not found for product {item.product_id}",
                     )
                 if stock.available < item.quantity:
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail={
-                            "message": "Insufficient stock",
-                            "product_id": str(item.product_id),
-                            "requested": item.quantity,
-                            "available": stock.available,
-                        },
+                    raise InsufficientStockError(
+                        product_id=item.product_id,
+                        requested=item.quantity,
+                        available=stock.available,
                     )
 
             now = utc_now()

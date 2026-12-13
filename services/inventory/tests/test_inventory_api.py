@@ -170,7 +170,12 @@ async def test_reserve_insufficient_stock_is_atomic(api_client: AsyncClient) -> 
         },
     )
     assert resp.status_code == 409
-    assert resp.json()["detail"]["product_id"] == p2
+    assert resp.json() == {
+        "detail": "Insufficient stock",
+        "product_id": p2,
+        "requested": 2,
+        "available": 1,
+    }
 
     # p1 must remain untouched at 10 available, 0 reserved
     s1 = (await api_client.get(f"/internal/inventory/stock/{p1}")).json()

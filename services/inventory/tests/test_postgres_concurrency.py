@@ -107,6 +107,40 @@ async def test_postgres_concurrent_same_order_id_idempotent(pg_client: AsyncClie
 
 
 @pytest.mark.asyncio
+async def test_postgres_concurrent_identical_reserves_available_one_repeated(
+    pg_client: AsyncClient,
+) -> None:
+    for _ in range(20):
+        product_id = str(uuid.uuid4())
+        seed_resp = await pg_client.put(
+            f"/internal/inventory/stock/{product_id}",
+            json={"available": 1},
+        )
+        assert seed_resp.status_code == 200
+
+        order_id = str(uuid.uuid4())
+
+        async def attempt_reserve():
+            return await pg_client.post(
+                "/internal/inventory/reserve",
+                json={
+                    "order_id": order_id,
+                    "items": [{"product_id": product_id, "quantity": 1}],
+                },
+            )
+
+        r1, r2 = await asyncio.gather(attempt_reserve(), attempt_reserve())
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        assert r1.json()["status"] == "RESERVED"
+        assert r2.json()["status"] == "RESERVED"
+
+        stock = (await pg_client.get(f"/internal/inventory/stock/{product_id}")).json()
+        assert stock["available"] == 0
+        assert stock["reserved"] == 1
+
+
+@pytest.mark.asyncio
 async def test_postgres_concurrent_reserve_and_release_same_order(pg_client: AsyncClient) -> None:
     product_id = str(uuid.uuid4())
     await pg_client.put(f"/internal/inventory/stock/{product_id}", json={"available": 5})
