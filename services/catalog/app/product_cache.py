@@ -13,9 +13,9 @@ logger = logging.getLogger(__name__)
 LIST_VERSION_KEY = "catalog:products:version"
 
 
-def product_detail_key(product_id: UUID | str) -> str:
-    """Return Redis cache key for a single product."""
-    return f"catalog:product:{product_id}"
+def product_detail_key(version: int, product_id: UUID | str) -> str:
+    """Return Redis cache key for a versioned single product."""
+    return f"catalog:product:v{version}:{product_id}"
 
 
 def product_list_key(
@@ -43,10 +43,16 @@ async def get_list_version(redis_client: aioredis.Redis) -> int | None:
         return None
 
 
-async def get_cached_product(redis_client: aioredis.Redis, product_id: UUID) -> dict | None:
+async def get_cached_product(
+    redis_client: aioredis.Redis,
+    version: int | None,
+    product_id: UUID,
+) -> dict | None:
     """Fetch a cached product dict from Redis, returning None on miss or error."""
+    if version is None:
+        return None
     try:
-        raw = await redis_client.get(product_detail_key(product_id))
+        raw = await redis_client.get(product_detail_key(version, product_id))
         if raw is None:
             return None
         return json.loads(raw)
@@ -60,13 +66,20 @@ async def get_cached_product(redis_client: aioredis.Redis, product_id: UUID) -> 
 
 async def set_cached_product(
     redis_client: aioredis.Redis,
+    version: int | None,
     product_id: UUID,
     payload: dict,
 ) -> None:
     """Store a product dict in Redis; ignores Redis errors."""
+    if version is None:
+        return
     ttl = get_settings().product_cache_ttl_seconds
     try:
-        await redis_client.setex(product_detail_key(product_id), ttl, json.dumps(payload, default=str))
+        await redis_client.setex(
+            product_detail_key(version, product_id),
+            ttl,
+            json.dumps(payload, default=str),
+        )
     except (RedisError, OSError, TimeoutError) as exc:
         logger.warning(
             "Redis product write failed",
@@ -123,13 +136,9 @@ async def invalidate_product_cache(
     redis_client: aioredis.Redis,
     product_id: UUID | None = None,
 ) -> None:
-    """Invalidate product detail cache and bump list cache version."""
+    """Bump catalog cache version so stale detail and list entries are bypassed."""
     try:
-        async with redis_client.pipeline(transaction=False) as pipe:
-            if product_id is not None:
-                pipe.delete(product_detail_key(product_id))
-            pipe.incr(LIST_VERSION_KEY)
-            await pipe.execute()
+        await redis_client.incr(LIST_VERSION_KEY)
     except (RedisError, OSError, TimeoutError) as exc:
         logger.warning(
             "Redis cache invalidation failed",

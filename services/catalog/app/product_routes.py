@@ -111,7 +111,8 @@ async def get_product(
     session: AsyncSession = Depends(get_db),
     redis_client: aioredis.Redis = Depends(get_redis),
 ) -> ProductOut:
-    cached = await get_cached_product(redis_client, product_id)
+    cache_version = await get_list_version(redis_client)
+    cached = await get_cached_product(redis_client, cache_version, product_id)
     if cached is not None:
         return ProductOut.model_validate(cached)
 
@@ -124,7 +125,12 @@ async def get_product(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
 
     out = _product_to_out(product)
-    await set_cached_product(redis_client, product_id, out.model_dump(mode="json"))
+    await set_cached_product(
+        redis_client,
+        cache_version,
+        product_id,
+        out.model_dump(mode="json"),
+    )
     return out
 
 

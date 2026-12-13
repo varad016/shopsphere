@@ -190,7 +190,7 @@ JWT claims: `sub` (user UUID string), `email`, `role` (`"customer"` | `"admin"`)
 
 - **`GET /api/products/{product_id}`**
   - Public endpoint.
-  - Cache key: `catalog:product:{product_id}` with TTL `PRODUCT_CACHE_TTL_SECONDS`.
+  - Cache key: `catalog:product:v{version}:{product_id}` with TTL `PRODUCT_CACHE_TTL_SECONDS` (`version` read once before DB query).
   - Responses: `200 OK` (product object) or `404 Not Found`.
 
 - **`POST /api/products`** (**Admin only**: Bearer JWT with `role == "admin"`)
