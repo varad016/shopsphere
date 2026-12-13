@@ -16,6 +16,7 @@ from app.metrics import (
     HTTP_REQUEST_ERRORS_TOTAL,
     render_metrics,
 )
+from app.routes import router as inventory_router
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +100,8 @@ def create_app() -> FastAPI:
     @app.get("/metrics", tags=["observability"])
     async def metrics() -> Response:
         return Response(content=render_metrics(), media_type=CONTENT_TYPE_LATEST)
+
+    app.include_router(inventory_router)
 
     return app
 
