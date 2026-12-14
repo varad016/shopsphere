@@ -110,7 +110,7 @@ resource "aws_route_table_association" "public2_asso" {
   route_table_id = "aws_route_table.public_rt.id"
 }
 
-
+#elastic ip addr for natgateway
 resource "aws_eip" "nat_eip" {
   domain = "vpc"
 
@@ -123,11 +123,36 @@ tags = {
 
 resource "aws_nat_gateway" "nat" {
   allocation_id = aws_eip.nat_eip.id
-  subnet_id = aws_subnet.public1
+  subnet_id = aws_subnet.public1  #NAT is always in public sn because it need to communicate with the igw to forward traffic
 
   tags = {
     Name = "main-nat"
   }
 
-  depends_on = [aws_internet_gateway.igw]
+  depends_on = [aws_internet_gateway.igw] #nat gw uses and needs the elasticIP to communicate with internet
 }
+
+#route table private
+resource "aws_route_table" "private_rt" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+     cidr_block = "0.0.0.0/0"
+     nat_gateway_id = aws_nat_gateway.nat.id
+  }
+
+  tags = { 
+    Name = "private-rt" 
+    }
+}
+
+#association of route table with private subnet 1
+resource "aws_route_table_association" "private1_asso" {
+  subnet_id = "aws_subnet.private1.id"
+  route_table_id = "aws_route_table.private_rt.id"
+}
+
+#association of route table with private subnet 2
+resource "aws_route_table_association" "private2_asso" {
+  subnet_id = "aws_subnet.private2.id"
+  route_table_id = "aws_route_table.private_rt.id"
