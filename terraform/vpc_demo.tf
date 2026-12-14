@@ -175,24 +175,28 @@ resource "aws_route_table_association" "db2_assoc" {
   route_table_id = aws_route_table.private_db_rt.id
 }
 
-# Security Group for Public Subnet Server
+# Security Group for Public Tier (ALB / Nginx)
 resource "aws_security_group" "public_sg" {
-  vpc_id = aws_vpc.main.id
-
-
-  ingress {
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"] # Open to the world
-  }
+  name        = "shopsphere-public-sg"
+  description = "Allow HTTP and HTTPS traffic to public ALB or Nginx"
+  vpc_id      = aws_vpc.main.id
 
   ingress {
+    description = "HTTP from internet"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
+  ingress {
+    description = "HTTPS from internet"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
   egress {
     from_port   = 0
     to_port     = 0
@@ -204,26 +208,28 @@ resource "aws_security_group" "public_sg" {
     Name = "public-sg"
   }
 }
-# Security Group for Private Subnet Server
-resource "aws_security_group" "private_sg" {
-  vpc_id = aws_vpc.main.id
 
+# Security Group for Private Application Services (catalog, order, inventory, notification-worker)
+resource "aws_security_group" "app_sg" {
+  name        = "shopsphere-app-sg"
+  description = "Allow catalog/order from public tier and internal service-to-service traffic"
+  vpc_id      = aws_vpc.main.id
 
   ingress {
-    from_port   = 3306
-    to_port     = 3306
+    description     = "Catalog (8001) and Order (8002) from public tier"
+    from_port       = 8001
+    to_port         = 8002
+    protocol        = "tcp"
+    security_groups = [aws_security_group.public_sg.id]
+  }
+
+  ingress {
+    description = "Internal service-to-service traffic (catalog, order, inventory, notification-worker)"
+    from_port   = 8001
+    to_port     = 8004
     protocol    = "tcp"
-    cidr_blocks = ["10.0.1.0/24"] # Public subnet
+    self        = true
   }
-
-
-  ingress {
-    from_port   = -1
-    to_port     = -1
-    protocol    = "icmp"
-    cidr_blocks = ["10.0.1.0/24" , "10.0.2.0/24"] # Public subnet
-  }
-
 
   egress {
     from_port   = 0
@@ -232,8 +238,41 @@ resource "aws_security_group" "private_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  tags = {
+    Name = "app-sg"
+  }
+}
+
+# Security Group for Private Data Tier (PostgreSQL & Redis)
+resource "aws_security_group" "db_sg" {
+  name        = "shopsphere-db-sg"
+  description = "Allow PostgreSQL (5432) and Redis (6379) only from application tier"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description     = "PostgreSQL from app tier"
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.app_sg.id]
+  }
+
+  ingress {
+    description     = "Redis from app tier"
+    from_port       = 6379
+    to_port         = 6379
+    protocol        = "tcp"
+    security_groups = [aws_security_group.app_sg.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
   tags = {
-    Name = "private-sg"
+    Name = "db-sg"
   }
 }
