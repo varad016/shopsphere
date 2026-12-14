@@ -60,3 +60,23 @@ resource "aws_subnet" "private2" {
   }
 }
 
+
+#private database subnet_1
+resource "aws_subnet" "private_db1" {
+  vpc_id = aws_vpc.main.id
+  cidr_block = "10.0.21.0/24"
+  availability_zone = "ap-south-1a"
+  tags = {
+    Name = "private-db-subnet-1"
+  }
+}
+
+#private database subnet_2
+resource "aws_subnet" "private_db2" {
+  vpc_id = aws_vpc.main.id
+  cidr_block = "10.0.22.0/24"
+  availability_zone = "ap-south-1b"
+  tags = {
+    Name = "private-db-subnet-2"
+  }
+}
