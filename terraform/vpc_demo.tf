@@ -83,7 +83,7 @@ resource "aws_subnet" "private_db2" {
   }
 }
 
-
+#route table public
 resource "aws_route_table" "public_rt" {
   vpc_id = aws_vpc.main.id
 
@@ -95,4 +95,14 @@ resource "aws_route_table" "public_rt" {
   tags = { 
     Name = "public-rt" 
     }
+}
+
+resource "aws_route_table_association" "public1_asso" {
+  subnet_id = "aws_subnet.public1.id"
+  route_table_id = "aws_route_table.public_rt.id"
+}
+
+resource "aws_route_table_association" "public2_asso" {
+  subnet_id = "aws_subnet.public2.id"
+  route_table_id = "aws_route_table.public_rt.id"
 }
