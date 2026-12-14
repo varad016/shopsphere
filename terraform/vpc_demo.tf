@@ -3,17 +3,17 @@ provider "aws" {
 }
 
 #vpc
-resource "aws_vpc" "demo" {
+resource "aws_vpc" "main" {
   cidr_block = "10.0.0.0/16"
   tags = {
-    Name = "demo-vpc"
+    Name = "main-vpc"
   }
 }
 
 #IGW
-resource "aws_internet_gateway" "demo_igw" {
-  vpc_id = aws_vpc.demo.id
+resource "aws_internet_gateway" "igw" {
+  vpc_id = aws_vpc.main.id
   tags = {
-    Name = "demo-igw"
+    Name = "igw"
   }
 }
