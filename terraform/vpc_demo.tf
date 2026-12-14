@@ -156,3 +156,4 @@ resource "aws_route_table_association" "private1_asso" {
 resource "aws_route_table_association" "private2_asso" {
   subnet_id = "aws_subnet.private2.id"
   route_table_id = "aws_route_table.private_rt.id"
+}
