@@ -22,3 +22,6 @@ ShopSphere is a small microservices-based e-commerce platform built with Python 
 ## Design & Architecture
 
 See [docs/design.md](docs/design.md) for API contracts, database schemas, SQS message format, and the checkout saga including failure and recovery paths.
+
+
+Terraform : for IaC
