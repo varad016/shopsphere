@@ -97,12 +97,16 @@ resource "aws_route_table" "public_rt" {
     }
 }
 
+
+#association of route table with public subnet 1
 resource "aws_route_table_association" "public1_asso" {
   subnet_id = "aws_subnet.public1.id"
   route_table_id = "aws_route_table.public_rt.id"
 }
 
+#association of route table with public subnet 2
 resource "aws_route_table_association" "public2_asso" {
   subnet_id = "aws_subnet.public2.id"
   route_table_id = "aws_route_table.public_rt.id"
 }
+
