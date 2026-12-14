@@ -110,3 +110,24 @@ resource "aws_route_table_association" "public2_asso" {
   route_table_id = "aws_route_table.public_rt.id"
 }
 
+
+resource "aws_eip" "nat_eip" {
+  domain = "vpc"
+
+tags = {
+  Name = "nat_eip"
+}
+}
+
+
+
+resource "aws_nat_gateway" "nat" {
+  allocation_id = aws_eip.nat_eip.id
+  subnet_id = aws_subnet.public1
+
+  tags = {
+    Name = "main-nat"
+  }
+
+  depends_on = [aws_internet_gateway.igw]
+}
