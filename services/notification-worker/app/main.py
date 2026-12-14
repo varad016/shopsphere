@@ -1,14 +1,16 @@
+import asyncio
 import logging
 import time
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST
 
 from app.config import get_settings
-from app.db import check_db_ready, dispose_engine
+from app.consumer import run_consumer_loop
+from app.db import check_db_ready, dispose_engine, get_session_factory
 from app.logging_config import configure_logging, request_id_ctx
 from app.metrics import (
     HTTP_REQUESTS_TOTAL,
@@ -22,15 +24,36 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Configure logging on startup and dispose DB resources on shutdown."""
+    """Start SQS consumer loop and drain in-flight message cleanly on SIGTERM."""
     settings = get_settings()
     configure_logging(service_name=settings.service_name, log_level=settings.log_level)
-    app.state.consumer_task = None
+
+    stop_event = asyncio.Event()
+    app.state.stop_event = stop_event
+    consumer_task: asyncio.Task | None = None
+    if settings.consumer_enabled:
+        consumer_task = asyncio.create_task(
+            run_consumer_loop(stop_event, get_session_factory(), settings)
+        )
+    app.state.consumer_task = consumer_task
+
     logger.info("Notification worker starting", extra={"port": settings.port})
     try:
         yield
     finally:
-        logger.info("Notification worker shutting down")
+        logger.info("Notification worker shutting down; waiting for in-flight message")
+        stop_event.set()
+        if consumer_task is not None:
+            try:
+                await asyncio.wait_for(
+                    consumer_task,
+                    timeout=settings.shutdown_grace_seconds,
+                )
+            except TimeoutError:
+                logger.warning("Consumer loop did not exit within grace period; cancelling")
+                consumer_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await consumer_task
         await dispose_engine()
 
 
