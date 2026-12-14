@@ -21,9 +21,37 @@ resource "aws_internet_gateway" "igw" {
 #public subnet_1
 resource "aws_subnet" "public1" {
   vpc_id = aws_vpc.main.id
-  cidr_block = "10.0.1.0/16"
+  cidr_block = "10.0.1.0/24"
   map_public_ip_on_launch = true
   tags = {
     Name = "public-subnet-1"
+  }
+}
+
+#public subnet_2
+resource "aws_subnet" "public2" {
+  vpc_id = aws_vpc.main.id
+  cidr_block = "10.0.2.0/24"
+  map_public_ip_on_launch = true
+  tags = {
+    Name = "public-subnet-2"
+  }
+}
+
+#private subnet_1
+resource "aws_subnet" "private1" {
+  vpc_id = aws_vpc.main.id
+  cidr_block = "10.0.11.0/24"
+  tags = {
+    Name = "private-subnet-1"
+  }
+}
+
+#private subnet_2
+resource "aws_subnet" "private2" {
+  vpc_id = aws_vpc.main.id
+  cidr_block = "10.0.12.0/24"
+  tags = {
+    Name = "private-subnet-2"
   }
 }
