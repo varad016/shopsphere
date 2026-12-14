@@ -38,6 +38,9 @@ alembic upgrade head
 uvicorn app.main:app --host 0.0.0.0 --port 8002
 
 # Run tests against PostgreSQL + ElasticMQ (requires requirements-dev.txt)
+# Note: test_e2e_catalog_inventory_order.py requires the catalog and inventory
+# test databases (TEST_CATALOG_DATABASE_URL, TEST_INVENTORY_DATABASE_URL) to exist
+# and have their schemas migrated (`alembic upgrade head` is run by the test).
 TEST_DATABASE_URL="postgresql+asyncpg://postgres:test@<host>:5432/order_test" \
 TEST_SQS_ENDPOINT_URL="http://<host>:9324" \
 pytest -v

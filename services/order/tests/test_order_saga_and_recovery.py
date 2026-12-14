@@ -368,3 +368,57 @@ async def test_sqs_down_then_republished_by_multi_replica_recovery(
             await session.execute(select(Order).where(Order.id == uuid.UUID(body["id"])))
         ).scalar_one()
         assert refreshed.event_status == EventStatus.PUBLISHED
+
+
+@pytest.mark.asyncio
+async def test_insufficient_stock_marks_failed_none_stock_and_publishes_order_failed(
+    clean_state: None,
+    sqs_test_client,
+) -> None:
+    pid = str(uuid.uuid4())
+    tracker = MockDownstreamTracker(
+        products={
+            pid: {
+                "id": pid,
+                "name": "Keyboard",
+                "price_cents": 12900,
+                "currency": "USD",
+                "active": True,
+            }
+        },
+        fail_reserve=True,
+    )
+
+    app = create_app()
+    async with app.router.lifespan_context(app):
+        await app.state.service_client.close()
+        raw_http = httpx.AsyncClient(transport=tracker.transport())
+        app.state.service_client = ServiceHttpClient(get_settings(), http_client=raw_http)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            token = _make_jwt(uuid.uuid4())
+            resp = await client.post(
+                "/api/orders",
+                json={"items": [{"product_id": pid, "quantity": 99}]},
+                headers={"Authorization": f"Bearer {token}", "Idempotency-Key": "insuff-1"},
+            )
+        await raw_http.aclose()
+
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["status"] == OrderStatus.FAILED
+    assert body["stock_status"] == StockStatus.NONE
+    assert body["payment_status"] == PaymentStatus.PENDING
+    assert body["event_status"] == EventStatus.PUBLISHED
+    assert body["failure_reason"] is not None
+    assert "insufficient_stock" in body["failure_reason"]
+
+    assert len(tracker.reserve_calls) == 1
+    assert len(tracker.commit_calls) == 0
+    assert len(tracker.release_calls) == 0
+
+    msgs = drain_sqs_queue(sqs_test_client)
+    assert len(msgs) == 1
+    ev = json.loads(msgs[0]["Body"])
+    assert ev["event_type"] == "ORDER_FAILED"
+    assert ev["data"]["order_id"] == body["id"]
+    assert "insufficient_stock" in ev["data"]["failure_reason"]
