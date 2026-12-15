@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Status - ShopSphere</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/order.js" defer></script>
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <h1>Order Status</h1>
+      <a href="/orders.html" class="btn btn-secondary btn-sm">All Orders</a>
+    </div>
+
+    <div id="order-banner" class="hidden"></div>
+
+    <div id="order-card" class="card hidden">
+      <div class="summary-row">
+        <div>
+          <div class="muted">Order ID</div>
+          <div id="order-id" class="mono"></div>
+        </div>
+        <div id="order-status-badge"></div>
+      </div>
+
+      <div class="summary-row">
+        <span class="muted">Payment Status</span>
+        <span id="order-payment-status"></span>
+      </div>
+      <div class="summary-row">
+        <span class="muted">Stock Status</span>
+        <span id="order-stock-status"></span>
+      </div>
+      <div class="summary-row">
+        <span class="muted">Created</span>
+        <span id="order-created-at"></span>
+      </div>
+
+      <div id="order-failure-box" class="banner banner-error hidden"></div>
+
+      <h2>Items</h2>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Line Total</th>
+          </tr>
+        </thead>
+        <tbody id="order-items-tbody"></tbody>
+      </table>
+
+      <div class="summary-row summary-total">
+        <span>Total</span>
+        <span id="order-total">$0.00</span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

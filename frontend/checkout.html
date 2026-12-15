@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - ShopSphere</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/checkout.js" defer></script>
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <h1>Checkout</h1>
+      <a href="/cart.html" class="btn btn-secondary btn-sm">Back to Cart</a>
+    </div>
+
+    <div id="checkout-banner" class="hidden"></div>
+
+    <div id="checkout-empty" class="card hidden">
+      <p>Your cart is empty. Add items before checking out.</p>
+      <a href="/" class="btn">Browse Products</a>
+    </div>
+
+    <div id="checkout-panel" class="card hidden">
+      <h2>Order Summary</h2>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Line Total</th>
+          </tr>
+        </thead>
+        <tbody id="checkout-tbody"></tbody>
+      </table>
+
+      <div class="summary-row summary-total">
+        <span>Total</span>
+        <span id="checkout-total">$0.00</span>
+      </div>
+
+      <p class="muted">
+        Idempotency Key:
+        <span id="idempotency-key-display" class="mono"></span>
+      </p>
+
+      <div class="product-actions">
+        <button id="place-order-btn" type="button" class="btn">Place Order</button>
+        <button id="new-attempt-btn" type="button" class="btn btn-secondary hidden">
+          New Checkout Attempt
+        </button>
+        <a id="failed-order-link" href="#" class="btn btn-secondary hidden">View Order Details</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

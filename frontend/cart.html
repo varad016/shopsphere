@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart - ShopSphere</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/cart.js" defer></script>
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <h1>Shopping Cart</h1>
+      <span id="cart-ttl" class="muted"></span>
+    </div>
+
+    <div id="cart-banner" class="hidden"></div>
+
+    <div id="cart-empty" class="card hidden">
+      <p>Your cart is empty.</p>
+      <a href="/" class="btn">Browse Products</a>
+    </div>
+
+    <div id="cart-content" class="card hidden">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Unit Price</th>
+            <th>Quantity</th>
+            <th>Line Total</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="cart-tbody"></tbody>
+      </table>
+
+      <div class="summary-row summary-total">
+        <span>Total</span>
+        <span id="cart-total">$0.00</span>
+      </div>
+
+      <div class="product-actions">
+        <button id="clear-cart-btn" type="button" class="btn btn-secondary">Clear Cart</button>
+        <a href="/checkout.html" class="btn">Proceed to Checkout</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order History - ShopSphere</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/orders.js" defer></script>
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <h1>Order History</h1>
+      <span id="orders-total" class="muted"></span>
+    </div>
+
+    <div id="orders-banner" class="hidden"></div>
+
+    <div id="orders-empty" class="card hidden">
+      <p>You have not placed any orders yet.</p>
+      <a href="/" class="btn">Shop Products</a>
+    </div>
+
+    <div id="orders-card" class="card hidden">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Created</th>
+            <th>Status</th>
+            <th>Total</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody"></tbody>
+      </table>
+
+      <div class="pagination">
+        <button id="orders-prev" type="button" class="btn btn-secondary">Previous</button>
+        <span id="orders-page" class="muted"></span>
+        <button id="orders-next" type="button" class="btn btn-secondary">Next</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
