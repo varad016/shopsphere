@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products - ShopSphere</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/products.js" defer></script>
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="container">
+    <div class="page-header">
+      <h1>Products</h1>
+      <span id="products-count" class="muted"></span>
+    </div>
+
+    <div id="products-banner" class="hidden"></div>
+
+    <form id="filters-form" class="filters-bar">
+      <input id="search-input" class="input input-grow" type="search" placeholder="Search products by name, SKU, or description">
+      <select id="category-select" class="select">
+        <option value="">All Categories</option>
+        <option value="Electronics">Electronics</option>
+        <option value="Audio">Audio</option>
+        <option value="Accessories">Accessories</option>
+        <option value="Workspace">Workspace</option>
+      </select>
+      <button type="submit" class="btn">Filter</button>
+    </form>
+
+    <div id="products-grid" class="product-grid"></div>
+
+    <div class="pagination">
+      <button id="prev-page" type="button" class="btn btn-secondary">Previous</button>
+      <span id="page-indicator" class="muted"></span>
+      <button id="next-page" type="button" class="btn btn-secondary">Next</button>
+    </div>
+  </main>
+</body>
+</html>
