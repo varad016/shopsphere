@@ -45,6 +45,16 @@ venv.bak/
 *.sqlite
 *.sqlite3
 
+# Terraform
+.terraform/
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+
 # IDEs and OS
 .vscode/
 .idea/
