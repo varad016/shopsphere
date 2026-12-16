@@ -89,19 +89,22 @@ services:
         --query 'Attributes.QueueArn' \
         --output text)
 
+      cat > /tmp/attrs.json <<EOF
+      {"RedrivePolicy":"{\"deadLetterTargetArn\":\"$$DLQ_ARN\",\"maxReceiveCount\":\"3\"}"}
+      EOF
       aws --endpoint-url http://elasticmq:9324 sqs create-queue \
-        --queue-name shopsphere-orders \
-        --attributes "RedrivePolicy={\"deadLetterTargetArn\":\"$$DLQ_ARN\",\"maxReceiveCount\":\"3\"}"
+        --queue-name shopsphere-orders --attributes file:///tmp/attrs.json
 
 
 
   #catalog microservice
   catalog: 
 
+    image: shopsphere/catalog:dev
     build:
       ./services/catalog
     container_name: shopsphere-catalog
-    environment:
+    environment: &catalog_env
       DATABASE_URL: postgresql+asyncpg://shopsphere:shopsphere@postgres:5432/shopsphere
       DB_SCHEMA: catalog
       REDIS_URL: redis://redis:6379/0
@@ -120,6 +123,9 @@ services:
       redis:
         condition: service_healthy
 
+      catalog-migrate:
+        condition: service_completed_successfully
+
     healthcheck:
       test:
         - CMD
@@ -131,14 +137,27 @@ services:
       retries: 5
       start_period: 15s
 
+  catalog-migrate:
+    image: shopsphere/catalog:dev
+    container_name: shopsphere-catalog-migrate
+    environment: *catalog_env
+    command: sh -c "alembic upgrade head && python -m app.seed"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: "no"
+
 
   #inventory microservice
   inventory: 
 
+    image: shopsphere/inventory:dev
     build:
       ./services/inventory
     container_name: shopsphere-inventory
-    environment:
+    environment: &inventory_env
       DATABASE_URL: postgresql+asyncpg://shopsphere:shopsphere@postgres:5432/shopsphere
       DB_SCHEMA: inventory
       SERVICE_NAME: inventory
@@ -152,6 +171,9 @@ services:
       redis:
         condition: service_healthy
 
+      inventory-migrate:
+        condition: service_completed_successfully
+
     healthcheck:
       test:
         - CMD
@@ -163,13 +185,24 @@ services:
       retries: 5
       start_period: 15s
 
+  inventory-migrate:
+    image: shopsphere/inventory:dev
+    container_name: shopsphere-inventory-migrate
+    environment: *inventory_env
+    command: sh -c "alembic upgrade head && python -m app.seed"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
 
   # Order microservice
   order:
+    image: shopsphere/order:dev
     build:
       context: ./services/order
     container_name: shopsphere-order
-    environment:
+    environment: &order_env
       DATABASE_URL: postgresql+asyncpg://shopsphere:shopsphere@postgres:5432/shopsphere
       DB_SCHEMA: orders
       JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-this}
@@ -192,13 +225,26 @@ services:
         condition: service_healthy
       elasticmq-init:
         condition: service_completed_successfully
+      order-migrate:
+        condition: service_completed_successfully
+
+  order-migrate:
+    image: shopsphere/order:dev
+    container_name: shopsphere-order-migrate
+    environment: *order_env
+    command: sh -c "alembic upgrade head"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   # Notification worker
   notification-worker:
+    image: shopsphere/notification-worker:dev
     build:
       context: ./services/notification-worker
     container_name: shopsphere-notification-worker
-    environment:
+    environment: &notification_worker_env
       DATABASE_URL: postgresql+asyncpg://shopsphere:shopsphere@postgres:5432/shopsphere
       DB_SCHEMA: notifications
       SQS_QUEUE_URL: http://elasticmq:9324/000000000000/shopsphere-orders
@@ -214,6 +260,8 @@ services:
         condition: service_healthy
       elasticmq-init:
         condition: service_completed_successfully
+      notification-worker-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD
@@ -224,6 +272,16 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  notification-worker-migrate:
+    image: shopsphere/notification-worker:dev
+    container_name: shopsphere-notification-worker-migrate
+    environment: *notification_worker_env
+    command: sh -c "alembic upgrade head"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
       
 
 
