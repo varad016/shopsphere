@@ -63,6 +63,38 @@ services:
 
 
 
+  # Initialize local SQS queues
+  elasticmq-init:
+    image: amazon/aws-cli:2
+    container_name: shopsphere-sqs-init
+    depends_on:
+      elasticmq:
+        condition: service_started
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      until aws --endpoint-url http://elasticmq:9324 sqs list-queues >/dev/null 2>&1; do
+        sleep 2
+      done
+
+      aws --endpoint-url http://elasticmq:9324 sqs create-queue \
+        --queue-name shopsphere-orders-dlq
+
+      DLQ_ARN=$$(aws --endpoint-url http://elasticmq:9324 sqs get-queue-attributes \
+        --queue-url http://elasticmq:9324/000000000000/shopsphere-orders-dlq \
+        --attribute-names QueueArn \
+        --query 'Attributes.QueueArn' \
+        --output text)
+
+      aws --endpoint-url http://elasticmq:9324 sqs create-queue \
+        --queue-name shopsphere-orders \
+        --attributes "RedrivePolicy={\"deadLetterTargetArn\":\"$$DLQ_ARN\",\"maxReceiveCount\":\"3\"}"
+
+
+
   #catalog microservice
   catalog: 
 
