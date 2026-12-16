@@ -75,7 +75,8 @@ services:
       AWS_SECRET_ACCESS_KEY: test
       AWS_DEFAULT_REGION: us-east-1
     entrypoint: ["/bin/sh", "-c"]
-    command: |
+    command: 
+    - |
       until aws --endpoint-url http://elasticmq:9324 sqs list-queues >/dev/null 2>&1; do
         sleep 2
       done
