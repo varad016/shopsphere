@@ -6,7 +6,7 @@ services:
     image: nginx:alpine
     container_name: shopsphere-frontend
     ports:
-      - "8080:80"
+      - "8081:80"
     environment:
       CATALOG_UPSTREAM: catalog:8001
       ORDER_UPSTREAM: order:8002
