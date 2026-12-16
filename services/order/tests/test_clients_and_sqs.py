@@ -4,13 +4,13 @@ import uuid
 
 import httpx
 import pytest
-from pydantic import ValidationError
-
 from app.clients import ServiceHttpClient, UpstreamUnavailableError
 from app.config import get_settings
 from app.models import Order, OrderItem, OrderStatus
-from app.schemas import CreateOrderRequest, MAX_ORDER_ITEMS, OrderItemIn
+from app.schemas import MAX_ORDER_ITEMS, CreateOrderRequest, OrderItemIn
 from app.sqs import SqsPublisher
+from pydantic import ValidationError
+
 from tests.conftest import drain_sqs_queue
 
 

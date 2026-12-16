@@ -4,9 +4,6 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select
-
 from app.config import get_settings
 from app.consumer import poll_and_process_once, process_sqs_message, run_consumer_loop
 from app.db import get_session_factory
@@ -17,6 +14,9 @@ from app.metrics import (
     NOTIFICATION_MESSAGES_PROCESSED_TOTAL,
 )
 from app.models import ProcessedEvent
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import func, select
+
 from tests.conftest import DLQ_URL, MAIN_QUEUE_URL, drain_queue
 
 

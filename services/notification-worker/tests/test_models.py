@@ -3,10 +3,9 @@ import uuid
 import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from sqlalchemy.exc import IntegrityError
-
 from app.db import Base, get_session_factory
 from app.models import ProcessedEvent
+from sqlalchemy.exc import IntegrityError
 
 
 def test_notifications_metadata_schema() -> None:

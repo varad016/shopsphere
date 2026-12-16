@@ -3,14 +3,11 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from datetime import timedelta
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import httpx
 import jwt
 import pytest
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select, update
-
 from app.clients import ServiceHttpClient
 from app.config import get_settings
 from app.db import get_session_factory
@@ -18,7 +15,6 @@ from app.main import create_app
 from app.models import (
     EventStatus,
     Order,
-    OrderItem,
     OrderStatus,
     PaymentStatus,
     StockStatus,
@@ -26,6 +22,9 @@ from app.models import (
 )
 from app.recovery import recover_once
 from app.sqs import SqsPublisher, get_sqs_client
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import func, select, update
+
 from tests.conftest import TEST_JWT_SECRET, drain_sqs_queue
 
 

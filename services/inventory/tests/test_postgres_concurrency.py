@@ -8,7 +8,6 @@ from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
@@ -120,12 +119,12 @@ async def test_postgres_concurrent_identical_reserves_available_one_repeated(
 
         order_id = str(uuid.uuid4())
 
-        async def attempt_reserve():
+        async def attempt_reserve(oid: str = order_id, pid: str = product_id):
             return await pg_client.post(
                 "/internal/inventory/reserve",
                 json={
-                    "order_id": order_id,
-                    "items": [{"product_id": product_id, "quantity": 1}],
+                    "order_id": oid,
+                    "items": [{"product_id": pid, "quantity": 1}],
                 },
             )
 

@@ -1,8 +1,6 @@
 from uuid import UUID, uuid5
 
 import pytest
-from sqlalchemy import select
-
 from app.config import get_settings
 from app.db import get_session_factory
 from app.models import Product, User, UserRole
@@ -12,6 +10,7 @@ from app.seed import (
     product_id_for_sku,
     seed_catalog,
 )
+from sqlalchemy import select
 
 
 def test_shop_001_deterministic_uuid5_matches_inventory() -> None:

@@ -10,12 +10,12 @@ from uuid import UUID
 
 import httpx
 import pytest
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
-
 from app.config import get_settings
 from app.main import create_app
 from app.models import EventStatus, OrderStatus, PaymentStatus, StockStatus
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
 from tests.conftest import (
     QUEUE_URL,
     TEST_DB,

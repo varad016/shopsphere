@@ -10,15 +10,15 @@ from prometheus_client import CONTENT_TYPE_LATEST
 from app.auth_routes import router as auth_router
 from app.cart_routes import router as cart_router
 from app.config import get_settings
-from app.product_routes import router as product_router
 from app.db import check_db_ready, dispose_engine
 from app.logging_config import configure_logging, request_id_ctx
 from app.metrics import (
-    HTTP_REQUESTS_TOTAL,
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUEST_ERRORS_TOTAL,
+    HTTP_REQUESTS_TOTAL,
     render_metrics,
 )
+from app.product_routes import router as product_router
 from app.redis_client import check_redis_ready, close_redis
 
 logger = logging.getLogger(__name__)

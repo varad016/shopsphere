@@ -1,7 +1,7 @@
 import asyncio
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
 
 import boto3
@@ -41,7 +41,7 @@ def build_order_event_payload(order: Order, request_id: str) -> dict:
     return {
         "event_id": str(order.event_id),
         "event_type": event_type,
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "request_id": request_id,
         "data": {
             "order_id": str(order.id),

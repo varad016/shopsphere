@@ -2,12 +2,11 @@ import asyncio
 import uuid
 
 import pytest
-from httpx import AsyncClient
-
 from app.db import get_session_factory
 from app.models import Product
 from app.redis_client import get_redis_client
 from app.seed import product_id_for_sku, seed_catalog
+from httpx import AsyncClient
 
 
 async def _register_customer(client: AsyncClient, email: str) -> tuple[str, str]:

@@ -13,9 +13,9 @@ from app.config import get_settings
 from app.db import check_db_ready, dispose_engine, get_session_factory
 from app.logging_config import configure_logging, request_id_ctx
 from app.metrics import (
-    HTTP_REQUESTS_TOTAL,
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUEST_ERRORS_TOTAL,
+    HTTP_REQUESTS_TOTAL,
     render_metrics,
 )
 from app.recovery import recover_once

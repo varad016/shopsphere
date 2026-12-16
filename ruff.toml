@@ -1,0 +1,13 @@
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv", "**/.venv", "__pycache__", "terraform"]
+
+[lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = [
+    "B008", # FastAPI Depends/Query/Header calls in argument defaults
+    "E501", # Allow long SQL/URL/test strings without noisy line wrapping
+]
+
+[lint.per-file-ignores]
+"**/tests/*.py" = ["E402"]

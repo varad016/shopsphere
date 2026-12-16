@@ -1,15 +1,13 @@
 from uuid import UUID
 
 import pytest
-import redis.asyncio as aioredis
-from httpx import AsyncClient
-from redis.exceptions import ConnectionError as RedisConnectionError
-
 from app.db import get_session_factory
 from app.models import User, UserRole
 from app.product_cache import LIST_VERSION_KEY, product_detail_key
 from app.redis_client import get_redis, get_redis_client
 from app.security import create_access_token, hash_password
+from httpx import AsyncClient
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 
 async def _create_user_and_token(email: str, role: str) -> str:

@@ -1,9 +1,8 @@
 import pytest
-from httpx import AsyncClient
-from sqlalchemy import select
-
 from app.db import get_session_factory
 from app.models import User
+from httpx import AsyncClient
+from sqlalchemy import select
 
 
 @pytest.mark.asyncio

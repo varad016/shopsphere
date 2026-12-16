@@ -275,11 +275,10 @@ async def test_concurrent_integrity_error_paths_on_reserve_and_release() -> None
     """Verify IntegrityError recovery on reserve and release when another worker wins insert."""
     from unittest.mock import patch
 
-    from sqlalchemy.exc import IntegrityError
-
     from app.models import Reservation, ReservationItem, ReservationStatus, StockItem
     from app.schemas import ReserveItemIn
     from app.service import release_reservation, reserve_stock
+    from sqlalchemy.exc import IntegrityError
 
     engine = create_async_engine(
         "sqlite+aiosqlite:///:memory:",

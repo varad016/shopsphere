@@ -1,6 +1,6 @@
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import bcrypt
@@ -43,7 +43,7 @@ async def verify_password(password: str, password_hash: str) -> bool:
 def create_access_token(user_id: UUID, email: str, role: str) -> str:
     """Create a signed JWT access token."""
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
         "email": normalize_email(email),
