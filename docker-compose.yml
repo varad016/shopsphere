@@ -65,7 +65,7 @@ services:
 
   # Initialize local SQS queues
   elasticmq-init:
-    image: amazon/aws-cli:2
+    image: amazon/aws-cli:2.34.17
     container_name: shopsphere-sqs-init
     depends_on:
       elasticmq:
