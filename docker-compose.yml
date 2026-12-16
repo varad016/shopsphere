@@ -1,4 +1,26 @@
 services: 
+
+
+
+  frontend:
+    image: nginx:alpine
+    container_name: shopsphere-frontend
+    ports:
+      - "8080:80"
+    environment:
+      CATALOG_UPSTREAM: catalog:8001
+      ORDER_UPSTREAM: order:8002
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      catalog:
+        condition: service_healthy
+      order:
+        condition: service_started
+
+
+
   #DB
   postgres:
 
@@ -31,6 +53,146 @@ services:
       timeout: 3s
       retries: 5
 
+
+  elasticmq:
+
+    image: softwaremill/elasticmq-native:latest
+    container_name: shopsphere-sqs
+    ports:
+      - "9324:9324"
+
+
+
+  #catalog microservice
+  catalog: 
+
+    build:
+      ./services/catalog
+    container_name: shopsphere-catalog
+    environment:
+      DATABASE_URL: postgresql+asyncpg://shopsphere:shopsphere@postgres:5432/shopsphere
+      DB_SCHEMA: catalog
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-this}
+      JWT_ALGORITHM: HS256
+      SERVICE_NAME: catalog
+      PORT: 8001
+
+
+
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8001/health/ready')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+
+  #inventory microservice
+  inventory: 
+
+    build:
+      ./services/inventory
+    container_name: shopsphere-inventory
+    environment:
+      DATABASE_URL: postgresql+asyncpg://shopsphere:shopsphere@postgres:5432/shopsphere
+      DB_SCHEMA: inventory
+      SERVICE_NAME: inventory
+      INTERNAL_API_TOKEN: local-internal-token
+      PORT: 8003
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8003/health/ready')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+
+  # Order microservice
+  order:
+    build:
+      context: ./services/order
+    container_name: shopsphere-order
+    environment:
+      DATABASE_URL: postgresql+asyncpg://shopsphere:shopsphere@postgres:5432/shopsphere
+      DB_SCHEMA: orders
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-this}
+      CATALOG_BASE_URL: http://catalog:8001
+      INVENTORY_BASE_URL: http://inventory:8003
+      INTERNAL_API_TOKEN: local-internal-token
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/shopsphere-orders
+      SQS_ENDPOINT_URL: http://elasticmq:9324
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SERVICE_NAME: order
+      PORT: 8002
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      inventory:
+        condition: service_healthy
+      elasticmq-init:
+        condition: service_completed_successfully
+
+  # Notification worker
+  notification-worker:
+    build:
+      context: ./services/notification-worker
+    container_name: shopsphere-notification-worker
+    environment:
+      DATABASE_URL: postgresql+asyncpg://shopsphere:shopsphere@postgres:5432/shopsphere
+      DB_SCHEMA: notifications
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/shopsphere-orders
+      SQS_ENDPOINT_URL: http://elasticmq:9324
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SERVICE_NAME: notification-worker
+      PORT: 8004
+      CONSUMER_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticmq-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8004/health/live')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+      
 
 
 volumes:
