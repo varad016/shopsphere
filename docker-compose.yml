@@ -217,6 +217,7 @@ services:
       AWS_SECRET_ACCESS_KEY: test
       SERVICE_NAME: order
       PORT: 8002
+      PAYMENT_FAILURE_RATE: ${PAYMENT_FAILURE_RATE:-0}
     depends_on:
       postgres:
         condition: service_healthy
