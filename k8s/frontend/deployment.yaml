@@ -9,3 +9,19 @@ spec:
   selector:
     matchLabels:
       app: frontend 
+  template: 
+    metadata: 
+      labels: 
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/frontend:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+          - containerPorts: 80 
+          env:
+            - name: CATALOG_UPSTREAM
+              value: "catalog:8001"
+            - name: ORDER_UPSTREAM
+              value: "order:8002"     
