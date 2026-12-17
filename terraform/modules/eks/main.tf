@@ -1,3 +1,3 @@
-resource "aws_eks_cluster" "name" {
-  
-}
+#resource "aws_eks_cluster" "name" {
+#  
+#}
