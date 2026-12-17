@@ -2,16 +2,17 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend-deployment
+  namespace: shopsphere
   labels:
     app: frontend
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: frontend 
-  template: 
-    metadata: 
-      labels: 
+      app: frontend
+  template:
+    metadata:
+      labels:
         app: frontend
     spec:
       containers:
@@ -19,9 +20,32 @@ spec:
           image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/frontend:v1
           imagePullPolicy: IfNotPresent
           ports:
-          - containerPorts: 80 
+            - containerPort: 80
+
           env:
             - name: CATALOG_UPSTREAM
               value: "catalog:8001"
             - name: ORDER_UPSTREAM
-              value: "order:8002"     
+              value: "order:8002"
+
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 15
