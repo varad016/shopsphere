@@ -1,10 +1,10 @@
 #vpc
 resource "aws_vpc" "main" {
-  cidr_block           = "10.0.0.0/16"
+  cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
   enable_dns_support   = true
   tags = {
-    Name = "main-vpc"
+    Name = "${var.project_name}-vpc"
   }
 }
 
@@ -12,70 +12,78 @@ resource "aws_vpc" "main" {
 resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.main.id
   tags = {
-    Name = "igw"
+    Name = "${var.project_name}-igw"
   }
 }
 
 #public subnet_1
 resource "aws_subnet" "public1" {
   vpc_id                  = aws_vpc.main.id
-  cidr_block              = "10.0.1.0/24"
-  availability_zone       = "ap-south-1a"
+  cidr_block              = var.public_subnet_cidrs[0]
+  availability_zone       = var.availability_zones[0]
   map_public_ip_on_launch = true
   tags = {
-    Name = "public-subnet-1"
+    Name                     = "${var.project_name}-public-subnet-1"
+    "kubernetes.io/role/elb"  = "1"
   }
 }
 
 #public subnet_2
 resource "aws_subnet" "public2" {
   vpc_id                  = aws_vpc.main.id
-  cidr_block              = "10.0.2.0/24"
-  availability_zone       = "ap-south-1b"
+  cidr_block              = var.public_subnet_cidrs[1]
+  availability_zone       = var.availability_zones[1]
   map_public_ip_on_launch = true
   tags = {
-    Name = "public-subnet-2"
+    Name                     = "${var.project_name}-public-subnet-2"
+    "kubernetes.io/role/elb"  = "1"
   }
 }
 
 #private subnet_1
 resource "aws_subnet" "private1" {
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.0.11.0/24"
-  availability_zone = "ap-south-1a"
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = var.private_subnet_cidrs[0]
+  availability_zone       = var.availability_zones[0]
+  map_public_ip_on_launch = false
   tags = {
-    Name = "private-subnet-1"
+    Name                              = "${var.project_name}-private-subnet-1"
+    "kubernetes.io/role/internal-elb" = "1"
   }
 }
 
 #private subnet_2
 resource "aws_subnet" "private2" {
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.0.12.0/24"
-  availability_zone = "ap-south-1b"
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = var.private_subnet_cidrs[1]
+  availability_zone       = var.availability_zones[1]
+  map_public_ip_on_launch = false
   tags = {
-    Name = "private-subnet-2"
+    Name                              = "${var.project_name}-private-subnet-2"
+    "kubernetes.io/role/internal-elb" = "1"
   }
 }
 
 
 #private database subnet_1
 resource "aws_subnet" "private_db1" {
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.0.21.0/24"
-  availability_zone = "ap-south-1a"
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = var.database_subnet_cidrs[0]
+  availability_zone       = var.availability_zones[0]
+  map_public_ip_on_launch = false
   tags = {
-    Name = "private-db-subnet-1"
+    Name = "${var.project_name}-private-db-subnet-1"
   }
 }
 
 #private database subnet_2
 resource "aws_subnet" "private_db2" {
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.0.22.0/24"
-  availability_zone = "ap-south-1b"
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = var.database_subnet_cidrs[1]
+  availability_zone       = var.availability_zones[1]
+  map_public_ip_on_launch = false
   tags = {
-    Name = "private-db-subnet-2"
+    Name = "${var.project_name}-private-db-subnet-2"
   }
 }
 
@@ -89,7 +97,7 @@ resource "aws_route_table" "public_rt" {
   }
 
   tags = {
-    Name = "public-rt"
+    Name = "${var.project_name}-public-rt"
   }
 }
 
@@ -111,7 +119,7 @@ resource "aws_eip" "nat_eip" {
   domain = "vpc"
 
   tags = {
-    Name = "nat_eip"
+    Name = "${var.project_name}-nat-eip"
   }
 }
 
@@ -122,7 +130,7 @@ resource "aws_nat_gateway" "nat" {
   subnet_id     = aws_subnet.public1.id #NAT is always in public sn because it need to communicate with the igw to forward traffic
 
   tags = {
-    Name = "main-nat"
+    Name = "${var.project_name}-nat"
   }
 
   depends_on = [aws_internet_gateway.igw] #nat gw uses and needs the elasticIP to communicate with internet
@@ -138,7 +146,7 @@ resource "aws_route_table" "private_rt" {
   }
 
   tags = {
-    Name = "private-rt"
+    Name = "${var.project_name}-private-rt"
   }
 }
 
@@ -159,7 +167,7 @@ resource "aws_route_table" "private_db_rt" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "private-db-rt"
+    Name = "${var.project_name}-private-db-rt"
   }
 }
 
@@ -173,106 +181,4 @@ resource "aws_route_table_association" "db1_assoc" {
 resource "aws_route_table_association" "db2_assoc" {
   subnet_id      = aws_subnet.private_db2.id
   route_table_id = aws_route_table.private_db_rt.id
-}
-
-# Security Group for Public Tier (ALB / Nginx)
-resource "aws_security_group" "public_sg" {
-  name        = "shopsphere-public-sg"
-  description = "Allow HTTP and HTTPS traffic to public ALB or Nginx"
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description = "HTTP from internet"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "HTTPS from internet"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "public-sg"
-  }
-}
-
-# Security Group for Private Application Services (catalog, order, inventory, notification-worker)
-resource "aws_security_group" "app_sg" {
-  name        = "shopsphere-app-sg"
-  description = "Allow catalog/order from public tier and internal service-to-service traffic"
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description     = "Catalog (8001) and Order (8002) from public tier"
-    from_port       = 8001
-    to_port         = 8002
-    protocol        = "tcp"
-    security_groups = [aws_security_group.public_sg.id]
-  }
-
-  ingress {
-    description = "Internal service-to-service traffic (catalog, order, inventory, notification-worker)"
-    from_port   = 8001
-    to_port     = 8004
-    protocol    = "tcp"
-    self        = true
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "app-sg"
-  }
-}
-
-# Security Group for Private Data Tier (PostgreSQL & Redis)
-resource "aws_security_group" "db_sg" {
-  name        = "shopsphere-db-sg"
-  description = "Allow PostgreSQL (5432) and Redis (6379) only from application tier"
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description     = "PostgreSQL from app tier"
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [aws_security_group.app_sg.id]
-  }
-
-  ingress {
-    description     = "Redis from app tier"
-    from_port       = 6379
-    to_port         = 6379
-    protocol        = "tcp"
-    security_groups = [aws_security_group.app_sg.id]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "db-sg"
-  }
 }
