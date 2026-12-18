@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: notification-migration
+  namespace: shopsphere
+  labels:
+    app: notification-migration
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app: notification-migration
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: notification-migration
+          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/notification-worker:v1
+          imagePullPolicy: IfNotPresent
+
+          command: ["alembic", "upgrade", "head"]
+
+          envFrom:
+            - configMapRef:
+                name: notification-config
+            - secretRef:
+                name: notification-secret
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
