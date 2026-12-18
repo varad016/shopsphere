@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notification-config
+  namespace: shopsphere
+data:
+  SERVICE_NAME: "notification-worker"
+  HOST: "0.0.0.0"
+  PORT: "8004"
+  LOG_LEVEL: "INFO"
+  DB_SCHEMA: "notifications"
+  DB_POOL_SIZE: "10"
+  DB_MAX_OVERFLOW: "10"
+  AWS_REGION: "ap-south-1"
+  SQS_QUEUE_URL: "REPLACE_WITH_SQS_QUEUE_URL"

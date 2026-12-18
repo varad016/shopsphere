@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: notification
-          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/notification:v1
+          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/notification-worker:v1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8004
