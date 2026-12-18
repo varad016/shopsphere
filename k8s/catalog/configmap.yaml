@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-config
+  namespace: shopsphere
+data:
+  SERVICE_NAME: "catalog"
+  HOST: "0.0.0.0"
+  PORT: "8001"
+  LOG_LEVEL: "INFO"
+  DB_SCHEMA: "catalog"
+  DB_POOL_SIZE: "10"
+  DB_MAX_OVERFLOW: "10"
+  JWT_ALGORITHM: "HS256"
+  JWT_EXPIRE_MINUTES: "60"
+  PRODUCT_CACHE_TTL_SECONDS: "300"
+  CART_TTL_SECONDS: "86400"
