@@ -17,16 +17,16 @@ spec:
     spec:
       containers:
         - name: catalog
-          image: from dockerhub
+          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/catalog:v1
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 80
+            - containerPort: 8001
 
-          env:
-            - name: CATALOG_UPSTREAM
-              value: "catalog:8001"
-            - name: ORDER_UPSTREAM
-              value: "order:8002"
+          envFrom:
+            - configMapRef:
+                name: catalog-config
+            - secretRef:
+                name: catalog-secret
 
           resources:
             requests:
@@ -39,13 +39,13 @@ spec:
           readinessProbe:
             httpGet:
               path: /health/ready
-              port: 80
+              port: 8001
             initialDelaySeconds: 5
             periodSeconds: 10
 
           livenessProbe:
             httpGet:
-              path: /health/ready
-              port: 80
+              path: /health/live
+              port: 8001
             initialDelaySeconds: 10
             periodSeconds: 15
