@@ -1,0 +1,38 @@
+#VPC module
+module "vpc" {
+  source = "./modules/vpc"
+
+  project_name          = var.project_name
+  vpc_cidr              = var.vpc_cidr
+  availability_zones    = var.availability_zones
+  public_subnet_cidrs   = var.public_subnet_cidrs
+  private_subnet_cidrs  = var.private_subnet_cidrs
+  database_subnet_cidrs = var.database_subnet_cidrs
+}
+
+#EKS module
+module "eks" {
+  source = "./modules/eks"
+
+  project_name                = var.project_name
+  kubernetes_version          = var.kubernetes_version
+  private_subnet_ids          = module.vpc.private_subnet_ids
+  cluster_public_access_cidrs = var.cluster_public_access_cidrs
+
+  depends_on = [module.vpc]
+}
+
+#ECR module
+module "ecr" {
+  source = "./modules/ecr"
+
+  project_name = var.project_name
+
+  service_names = [
+    "frontend",
+    "catalog",
+    "order",
+    "inventory",
+    "notification-worker"
+  ]
+}
