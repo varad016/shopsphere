@@ -24,7 +24,7 @@ resource "aws_subnet" "public1" {
   map_public_ip_on_launch = true
   tags = {
     Name                     = "${var.project_name}-public-subnet-1"
-    "kubernetes.io/role/elb"  = "1"
+    "kubernetes.io/role/elb" = "1"
   }
 }
 
@@ -36,7 +36,7 @@ resource "aws_subnet" "public2" {
   map_public_ip_on_launch = true
   tags = {
     Name                     = "${var.project_name}-public-subnet-2"
-    "kubernetes.io/role/elb"  = "1"
+    "kubernetes.io/role/elb" = "1"
   }
 }
 

@@ -1,5 +1,5 @@
 resource "aws_eks_cluster" "name" {
-     name     = "${var.project_name}-eks"
+  name     = "${var.project_name}-eks"
   role_arn = aws_iam_role.eks_cluster.arn
   version  = var.kubernetes_version
 
@@ -39,7 +39,7 @@ module "eks" {
   project_name                = var.project_name
   kubernetes_version          = var.kubernetes_version
   private_subnet_ids          = module.vpc.private_subnet_ids
-  cluster_public_access_cidrs  = var.cluster_public_access_cidrs
+  cluster_public_access_cidrs = var.cluster_public_access_cidrs
 
   depends_on = [module.vpc]
 }
