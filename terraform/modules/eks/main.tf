@@ -23,6 +23,7 @@ resource "aws_eks_cluster" "name" {
     "scheduler"
   ]
 
+
   tags = {
     Name = "${var.project_name}-eks"
   }
@@ -30,4 +31,15 @@ resource "aws_eks_cluster" "name" {
   depends_on = [
     aws_iam_role_policy_attachment.eks_cluster_policy
   ]
+}
+
+module "eks" {
+  source = "./modules/eks"
+
+  project_name                = var.project_name
+  kubernetes_version          = var.kubernetes_version
+  private_subnet_ids          = module.vpc.private_subnet_ids
+  cluster_public_access_cidrs  = var.cluster_public_access_cidrs
+
+  depends_on = [module.vpc]
 }
