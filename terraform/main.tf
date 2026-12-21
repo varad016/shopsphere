@@ -77,3 +77,18 @@ module "jenkins" {
   ssh_public_key      = file(pathexpand(var.ssh_public_key_path))
   ecr_repository_arns = values(module.ecr.repository_arns)
 }
+
+#Pod Identity Module
+module "pod_identity" {
+  source = "./modules/pod-identity"
+
+  project_name         = var.project_name
+  cluster_name         = module.eks.cluster_name
+  cluster_arn          = module.eks.cluster_arn
+  sqs_queue_arn        = module.sqs.queue_arn
+  vpc_id               = module.vpc.vpc_id
+  private_subnet_ids   = module.vpc.private_subnet_ids
+  private_subnet_cidrs = var.private_subnet_cidrs
+
+  depends_on = [module.eks]
+}
