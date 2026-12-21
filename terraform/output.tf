@@ -49,3 +49,12 @@ output "rds_database_name" {
 output "rds_master_secret_arn" {
   value = module.rds.master_secret_arn
 }
+
+#ElastiCache outputs
+output "redis_host" {
+  value = module.elasticache.redis_host
+}
+
+output "redis_port" {
+  value = module.elasticache.redis_port
+}
