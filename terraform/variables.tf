@@ -50,3 +50,13 @@ variable "redis_auth_token_version" {
   type        = number
   default     = 1
 }
+
+variable "admin_cidr" {
+  description = "Administrator public IP in CIDR format"
+  type        = string
+}
+
+variable "ssh_public_key_path" {
+  description = "Path to SSH public key"
+  type        = string
+}
