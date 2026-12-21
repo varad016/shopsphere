@@ -37,3 +37,16 @@ variable "cluster_public_access_cidrs" {
   description = "Allowed public IP ranges for EKS API access"
   type        = list(string)
 }
+
+variable "redis_auth_token" {
+  description = "Redis authentication token"
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+}
+
+variable "redis_auth_token_version" {
+  description = "Redis authentication token version"
+  type        = number
+  default     = 1
+}
