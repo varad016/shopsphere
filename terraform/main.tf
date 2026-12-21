@@ -46,3 +46,16 @@ module "rds" {
   database_subnet_ids  = module.vpc.database_subnet_ids
   eks_security_group_id = module.eks.cluster_security_group_id
 }
+
+#ElastiCache module
+module "elasticache" {
+  source = "./modules/elasticache"
+
+  project_name          = var.project_name
+  vpc_id                = module.vpc.vpc_id
+  database_subnet_ids   = module.vpc.database_subnet_ids
+  eks_security_group_id = module.eks.cluster_security_group_id
+
+  auth_token         = var.redis_auth_token
+  auth_token_version = var.redis_auth_token_version
+}
