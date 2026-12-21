@@ -65,3 +65,15 @@ module "sqs" {
   source       = "./modules/sqs"
   project_name = var.project_name
 }
+
+#Jenkins Module
+module "jenkins" {
+  source = "./modules/jenkins"
+
+  project_name        = var.project_name
+  vpc_id              = module.vpc.vpc_id
+  public_subnet_id    = module.vpc.public_subnet_ids[0]
+  admin_cidr          = var.admin_cidr
+  ssh_public_key      = file(pathexpand(var.ssh_public_key_path))
+  ecr_repository_arns = values(module.ecr.repository_arns)
+}
