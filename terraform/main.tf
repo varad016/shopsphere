@@ -59,3 +59,9 @@ module "elasticache" {
   auth_token         = var.redis_auth_token
   auth_token_version = var.redis_auth_token_version
 }
+
+#SQS Module
+module "sqs" {
+  source       = "./modules/sqs"
+  project_name = var.project_name
+}
