@@ -58,3 +58,20 @@ output "redis_host" {
 output "redis_port" {
   value = module.elasticache.redis_port
 }
+
+#sqs outputs
+output "sqs_queue_url" {
+  value = module.sqs.queue_url
+}
+
+output "sqs_queue_arn" {
+  value = module.sqs.queue_arn
+}
+
+output "sqs_dlq_url" {
+  value = module.sqs.dlq_url
+}
+
+output "sqs_dlq_arn" {
+  value = module.sqs.dlq_arn
+}
