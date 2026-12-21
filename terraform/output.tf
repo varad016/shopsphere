@@ -32,3 +32,20 @@ output "cluster_security_group_id" {
 output "ecr_repository_urls" {
   value = module.ecr.repository_urls
 }
+
+#RDS outputs
+output "rds_address" {
+  value = module.rds.db_address
+}
+
+output "rds_port" {
+  value = module.rds.db_port
+}
+
+output "rds_database_name" {
+  value = module.rds.db_name
+}
+
+output "rds_master_secret_arn" {
+  value = module.rds.master_secret_arn
+}
