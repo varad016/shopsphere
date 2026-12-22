@@ -54,6 +54,7 @@ venv.bak/
 *.tfvars.json
 crash.log
 crash.*.log
+backend.hcl
 
 # IDEs and OS
 .vscode/
