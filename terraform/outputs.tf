@@ -75,3 +75,12 @@ output "sqs_dlq_url" {
 output "sqs_dlq_arn" {
   value = module.sqs.dlq_arn
 }
+
+#Jenkins outputs
+output "jenkins_public_ip" {
+  value = module.jenkins.public_ip
+}
+
+output "jenkins_instance_id" {
+  value = module.jenkins.instance_id
+}

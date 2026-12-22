@@ -1,6 +1,6 @@
 #Dead Letter Queue
 resource "aws_sqs_queue" "dlq" {
-  name                    = "${var.project_name}-orders-dlq"
+  name                      = "${var.project_name}-orders-dlq"
   message_retention_seconds = 1209600
   sqs_managed_sse_enabled   = true
 
