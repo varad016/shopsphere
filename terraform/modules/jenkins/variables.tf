@@ -13,6 +13,11 @@ variable "public_subnet_id" {
   type        = string
 }
 
+variable "ami_id" {
+  description = "Pinned Amazon Linux 2023 x86_64 AMI ID for Jenkins EC2 in ap-south-1"
+  type        = string
+}
+
 variable "instance_type" {
   description = "Jenkins EC2 instance type"
   type        = string

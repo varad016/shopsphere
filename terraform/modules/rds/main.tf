@@ -36,9 +36,10 @@ resource "aws_db_instance" "main" {
   auto_minor_version_upgrade = true
   copy_tags_to_snapshot      = true
 
-  deletion_protection       = var.deletion_protection
-  skip_final_snapshot       = false
-  final_snapshot_identifier = "${var.project_name}-postgres-final"
+  deletion_protection = var.deletion_protection
+  skip_final_snapshot = false
+  # Must be unique for each subsequent destroy/recreate cycle
+  final_snapshot_identifier = var.final_snapshot_identifier
 
   tags = {
     Name = "${var.project_name}-postgres"

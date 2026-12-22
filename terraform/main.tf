@@ -44,7 +44,8 @@ module "rds" {
   project_name          = var.project_name
   vpc_id                = module.vpc.vpc_id
   database_subnet_ids   = module.vpc.database_subnet_ids
-  eks_security_group_id = module.eks.cluster_security_group_id
+  eks_security_group_id     = module.eks.cluster_security_group_id
+  final_snapshot_identifier = var.rds_final_snapshot_identifier
 }
 
 #ElastiCache module
@@ -73,6 +74,7 @@ module "jenkins" {
   project_name        = var.project_name
   vpc_id              = module.vpc.vpc_id
   public_subnet_id    = module.vpc.public_subnet_ids[0]
+  ami_id              = var.jenkins_ami_id
   admin_cidr          = var.admin_cidr
   ssh_public_key      = file(pathexpand(var.ssh_public_key_path))
   ecr_repository_arns = values(module.ecr.repository_arns)

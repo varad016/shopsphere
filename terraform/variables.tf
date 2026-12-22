@@ -60,3 +60,14 @@ variable "ssh_public_key_path" {
   description = "Path to SSH public key"
   type        = string
 }
+
+variable "jenkins_ami_id" {
+  description = "Pinned Amazon Linux 2023 x86_64 AMI ID for Jenkins EC2 in ap-south-1"
+  type        = string
+}
+
+variable "rds_final_snapshot_identifier" {
+  description = "Final RDS snapshot identifier (must be unique for each subsequent teardown cycle)"
+  type        = string
+  default     = "shopsphere-postgres-final"
+}

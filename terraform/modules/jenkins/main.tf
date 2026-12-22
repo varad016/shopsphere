@@ -1,8 +1,3 @@
-#Amazon Linux 2023 AMI
-data "aws_ssm_parameter" "amazon_linux" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
-}
-
 #SSH Key Pair
 resource "aws_key_pair" "jenkins" {
   key_name   = "${var.project_name}-jenkins-key"
@@ -37,7 +32,7 @@ resource "aws_security_group" "jenkins_sg" {
 
 #Jenkins EC2 Instance
 resource "aws_instance" "jenkins" {
-  ami                         = data.aws_ssm_parameter.amazon_linux.value
+  ami                         = var.ami_id
   instance_type               = var.instance_type
   subnet_id                   = var.public_subnet_id
   associate_public_ip_address = true

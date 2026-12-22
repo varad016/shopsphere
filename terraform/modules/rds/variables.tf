@@ -53,3 +53,8 @@ variable "deletion_protection" {
   type        = bool
   default     = true
 }
+
+variable "final_snapshot_identifier" {
+  description = "Final RDS snapshot identifier (must be unique for each subsequent teardown cycle)"
+  type        = string
+}
