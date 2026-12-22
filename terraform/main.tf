@@ -92,3 +92,14 @@ module "pod_identity" {
 
   depends_on = [module.eks]
 }
+
+#Secrets Manager Module
+module "secrets_manager" {
+  source = "./modules/secrets-manager"
+
+  project_name = var.project_name
+  cluster_name = module.eks.cluster_name
+  cluster_arn  = module.eks.cluster_arn
+
+  depends_on = [module.pod_identity]
+}
