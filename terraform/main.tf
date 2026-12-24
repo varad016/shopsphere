@@ -46,6 +46,7 @@ module "rds" {
   database_subnet_ids   = module.vpc.database_subnet_ids
   eks_security_group_id     = module.eks.cluster_security_group_id
   final_snapshot_identifier = var.rds_final_snapshot_identifier
+  deletion_protection = false
 }
 
 #ElastiCache module
