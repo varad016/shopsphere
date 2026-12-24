@@ -21,7 +21,7 @@ variable "ami_id" {
 variable "instance_type" {
   description = "Jenkins EC2 instance type"
   type        = string
-  default     = "t3.medium"
+  default     = "c7i-flex.large"
 }
 
 variable "volume_size" {
