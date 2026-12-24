@@ -58,3 +58,9 @@ variable "final_snapshot_identifier" {
   description = "Final RDS snapshot identifier (must be unique for each subsequent teardown cycle)"
   type        = string
 }
+
+variable "backup_retention_period" {
+  description = "RDS automated backup retention period in days"
+  type        = number
+  default     = 1
+}
