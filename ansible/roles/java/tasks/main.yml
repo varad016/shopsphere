@@ -5,7 +5,7 @@
     state: present
 
 - name: Verify Java Installation
-  ansible.builtin.cmd: java -version
+  ansible.builtin.command: java -version
   register: java_version
   changed_when: false
 
