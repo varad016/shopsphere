@@ -1,0 +1,10 @@
+---
+- name: Install essential system packages
+  ansible.builtin.dnf:
+    name:
+      - git
+      - unzip
+      - tar
+      - ca-certificates
+    state: present
+    update_cache: true
