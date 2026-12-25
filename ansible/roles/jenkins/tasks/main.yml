@@ -1,0 +1,54 @@
+---
+- name: Import Jenkins GPG key
+  ansible.builtin.rpm_key:
+    key: https://pkg.jenkins.io/rpm-stable/jenkins.io-2026.key
+    state: present
+
+- name: Add Jenkins LTS repository
+  ansible.builtin.yum_repository:
+    name: jenkins
+    description: Jenkins LTS Repository
+    baseurl: https://pkg.jenkins.io/rpm-stable/
+    gpgcheck: true
+    gpgkey: https://pkg.jenkins.io/rpm-stable/jenkins.io-2026.key
+    enabled: true
+    state: present
+
+- name: Install Jenkins
+  ansible.builtin.dnf:
+    name:
+      - fontconfig
+      - jenkins
+    state: present
+    update_cache: true
+
+- name: Create Jenkins systemd configuration directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/jenkins.service.d
+    state: directory
+    mode: "0755"
+
+- name: Restrict Jenkins to localhost
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/jenkins.service.d/override.conf
+    content: |
+      [Service]
+      Environment="JENKINS_LISTEN_ADDRESS=127.0.0.1"
+    mode: "0644"
+  notify: Restart Jenkins
+
+- name: Start and enable Jenkins
+  ansible.builtin.systemd_service:
+    name: jenkins
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Apply pending handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Jenkins to start
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 8080
+    timeout: 180
