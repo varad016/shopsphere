@@ -1,0 +1,8 @@
+---
+- name: Configure ShopSphere Jenkins server
+  hosts: jenkins
+  become: true
+  gather_facts: true
+
+  roles:
+    - common
