@@ -6,6 +6,10 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    environment {
+    CI_PREFIX = "shopsphere-ci-${env.BUILD_NUMBER}"
+}
+
     stages {
         stage('Checkout') {
             steps {
