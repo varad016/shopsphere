@@ -1,0 +1,31 @@
+---
+- name: Import Trivy GPG key
+  ansible.builtin.rpm_key:
+    key: https://aquasecurity.github.io/trivy-repo/rpm/public.key
+    state: present
+
+- name: Add Trivy repository
+  ansible.builtin.yum_repository:
+    name: trivy
+    description: Trivy Repository
+    baseurl: https://aquasecurity.github.io/trivy-repo/rpm/releases/$basearch/
+    gpgcheck: true
+    gpgkey: https://aquasecurity.github.io/trivy-repo/rpm/public.key
+    enabled: true
+    state: present
+
+- name: Install Trivy
+  ansible.builtin.dnf:
+    name: trivy
+    state: present
+    update_cache: true
+
+- name: Verify Trivy installation
+  ansible.builtin.command: trivy --version
+  become_user: jenkins
+  register: trivy_version
+  changed_when: false
+
+- name: Display Trivy version
+  ansible.builtin.debug:
+    var: trivy_version.stdout_lines
