@@ -228,6 +228,25 @@ pipeline {
         '''
     }
 }
+
+        stage('Push Docker Images') {
+    steps {
+        sh '''
+            IMAGE_TAG="$(git rev-parse HEAD)-${BUILD_NUMBER}"
+
+            for service in frontend catalog order inventory notification-worker
+            do
+                LOCAL_IMAGE="shopsphere/$service:$IMAGE_TAG"
+                ECR_IMAGE="$ECR_REGISTRY/shopsphere/$service:$IMAGE_TAG"
+
+                echo "Pushing $ECR_IMAGE"
+
+                docker tag "$LOCAL_IMAGE" "$ECR_IMAGE"
+                docker push "$ECR_IMAGE"
+            done
+        '''
+    }
+}
     }
 
     post {
