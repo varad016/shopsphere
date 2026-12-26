@@ -262,22 +262,46 @@ pipeline {
 }
     }
 
-    post {
+   post {
     always {
         sh '''
             docker rm -fv \
                 "$CI_PREFIX-postgres" \
                 "$CI_PREFIX-redis" \
-                "$CI_PREFIX-elasticmq" || true
+                "$CI_PREFIX-elasticmq" \
+                "$CI_PREFIX-sqs-check" \
+                "$CI_PREFIX-tests" || true
 
             docker network rm "$CI_PREFIX" || true
-        '''
 
-        sh '''
-    if [ -n "${ECR_REGISTRY:-}" ]; then
-        docker logout "$ECR_REGISTRY"
-    fi
-'''
+            if COMMIT_SHA=$(git rev-parse --verify HEAD 2>/dev/null); then
+
+                IMAGE_TAG="$COMMIT_SHA-${BUILD_NUMBER}"
+
+                for service in frontend catalog order inventory notification-worker
+                do
+                    if [ -n "${ECR_REGISTRY:-}" ]; then
+                        docker image rm \
+                            "$ECR_REGISTRY/shopsphere/$service:$IMAGE_TAG" || true
+                    fi
+
+                    docker image rm \
+                        "shopsphere/$service:$IMAGE_TAG" || true
+                done
+            fi
+
+            if [ -n "${ECR_REGISTRY:-}" ]; then
+                docker logout "$ECR_REGISTRY" || true
+            fi
+        '''
+    }
+
+    success {
+        echo 'ShopSphere CI pipeline completed successfully.'
+    }
+
+    failure {
+        echo 'ShopSphere CI pipeline failed. Check the console logs.'
     }
 }
 }
