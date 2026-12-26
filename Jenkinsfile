@@ -8,6 +8,7 @@ pipeline {
 
     environment {
     CI_PREFIX = "shopsphere-ci-${env.BUILD_NUMBER}"
+    AWS_REGION = "ap-south-1"
 }
 
     stages {
@@ -201,6 +202,29 @@ pipeline {
                     --exit-code 1 \
                     "shopsphere/$service:$IMAGE_TAG"
             done
+        '''
+    }
+}
+
+        stage('Authenticate with ECR') {
+    steps {
+        script {
+            env.AWS_ACCOUNT_ID = sh(
+                script: 'aws sts get-caller-identity --query Account --output text',
+                returnStdout: true
+            ).trim()
+
+            env.ECR_REGISTRY = "${env.AWS_ACCOUNT_ID}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
+        }
+
+        sh '''#!/bin/bash
+            set -e
+            set -o pipefail
+
+            aws ecr get-login-password --region "$AWS_REGION" |
+                docker login \
+                    --username AWS \
+                    --password-stdin "$ECR_REGISTRY"
         '''
     }
 }
