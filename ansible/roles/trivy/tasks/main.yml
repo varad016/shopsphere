@@ -25,7 +25,9 @@
   become_user: jenkins
   register: trivy_version
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Display Trivy version
   ansible.builtin.debug:
     var: trivy_version.stdout_lines
+  when: not ansible_check_mode

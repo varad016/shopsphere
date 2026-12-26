@@ -9,10 +9,12 @@
   become_user: jenkins
   register: awscli_version
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Display AWS CLI version
   ansible.builtin.debug:
     var: awscli_version.stdout_lines
+  when: not ansible_check_mode
 
 - name: Verify AWS IAM identity
   ansible.builtin.command: >
@@ -22,7 +24,9 @@
   become_user: jenkins
   register: aws_identity
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Display AWS IAM identity
   ansible.builtin.debug:
     var: aws_identity.stdout
+  when: not ansible_check_mode

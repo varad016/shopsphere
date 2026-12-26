@@ -8,7 +8,9 @@
   ansible.builtin.command: java -version
   register: java_version
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Display Java version
   ansible.builtin.debug:
     var: java_version.stderr_lines
+  when: not ansible_check_mode
