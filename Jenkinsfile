@@ -165,6 +165,45 @@ pipeline {
         }
     }
 }
+
+        stage('Build Docker Images') {
+    steps {
+        sh '''
+            IMAGE_TAG="$(git rev-parse HEAD)-${BUILD_NUMBER}"
+
+            docker build \
+                -t "shopsphere/frontend:$IMAGE_TAG" \
+                ./frontend
+
+            for service in catalog order inventory notification-worker
+            do
+                docker build \
+                    -t "shopsphere/$service:$IMAGE_TAG" \
+                    "./services/$service"
+            done
+        '''
+    }
+}
+
+        stage('Trivy Security Scan') {
+    steps {
+        sh '''
+            IMAGE_TAG="$(git rev-parse HEAD)-${BUILD_NUMBER}"
+
+            for service in frontend catalog order inventory notification-worker
+            do
+                echo "Scanning $service image"
+
+                trivy image \
+                    --image-src docker \
+                    --scanners vuln \
+                    --severity HIGH,CRITICAL \
+                    --exit-code 1 \
+                    "shopsphere/$service:$IMAGE_TAG"
+            done
+        '''
+    }
+}
     }
 
     post {
