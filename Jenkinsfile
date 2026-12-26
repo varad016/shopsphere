@@ -63,6 +63,31 @@ pipeline {
         '''
     }
 }
+
+        stage('Initialize Test Databases') {
+    steps {
+        timeout(time: 2, unit: 'MINUTES') {
+            sh '''
+                until docker exec "$CI_PREFIX-postgres" \
+                    pg_isready -h 127.0.0.1 -U postgres -d postgres; do
+                    sleep 2
+                done
+
+                until docker exec "$CI_PREFIX-redis" \
+                    redis-cli ping | grep -qx PONG; do
+                    sleep 2
+                done
+
+                for db in shop_test catalog_test order_test notification_test
+                do
+                    docker exec -e PGPASSWORD=test "$CI_PREFIX-postgres" \
+                        psql -h 127.0.0.1 -U postgres -d postgres \
+                        -v ON_ERROR_STOP=1 -c "CREATE DATABASE $db;"
+                done
+            '''
+        }
+    }
+}
     }
 
     post {
