@@ -167,6 +167,19 @@ pipeline {
     }
 }
 
+        stage('Stop Test Infrastructure') {
+    steps {
+        sh '''
+            docker rm -fv \
+                "$CI_PREFIX-postgres" \
+                "$CI_PREFIX-redis" \
+                "$CI_PREFIX-elasticmq"
+
+            docker network rm "$CI_PREFIX"
+        '''
+    }
+}
+
         stage('Build Docker Images') {
     steps {
         sh '''
