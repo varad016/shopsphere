@@ -115,6 +115,56 @@ pipeline {
         }
     }
 }
+
+        stage('Run Tests') {
+    steps {
+        timeout(time: 30, unit: 'MINUTES') {
+            sh '''
+                docker run --rm \
+                    --name "$CI_PREFIX-tests" \
+                    --network "$CI_PREFIX" \
+                    --user "$(id -u):$(id -g)" \
+                    -e HOME=/tmp \
+                    -e AWS_EC2_METADATA_DISABLED=true \
+                    -e TEST_REDIS_URL=redis://redis:6379/1 \
+                    -e TEST_SQS_ENDPOINT_URL=http://elasticmq:9324 \
+                    -e TEST_CATALOG_DATABASE_URL=postgresql+asyncpg://postgres:test@postgres:5432/catalog_test \
+                    -e TEST_INVENTORY_DATABASE_URL=postgresql+asyncpg://postgres:test@postgres:5432/shop_test \
+                    -v "$PWD:/workspace:ro" \
+                    python:3.12-slim \
+                    sh -ec '
+                        mkdir -p /tmp/shopsphere
+                        cp -R /workspace/. /tmp/shopsphere/
+                        cd /tmp/shopsphere
+
+                        for service in inventory catalog order notification-worker
+                        do
+                            (
+                                cd "services/$service"
+                                python -m venv .venv
+                                .venv/bin/pip install --no-cache-dir -r requirements-dev.txt
+                            )
+                        done
+
+                        run_test() {
+                            (
+                                cd "services/$1"
+                                TEST_DATABASE_URL="postgresql+asyncpg://postgres:test@postgres:5432/$2" \
+                                    .venv/bin/pytest -v
+                            )
+                        }
+
+                        run_test inventory shop_test
+                        run_test catalog catalog_test
+                        run_test order order_test
+                        run_test notification-worker notification_test
+
+                        services/catalog/.venv/bin/pytest -v frontend/tests/test_frontend.py
+                    '
+            '''
+        }
+    }
+}
     }
 
     post {
