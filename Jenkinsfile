@@ -240,6 +240,12 @@ pipeline {
 
             docker network rm "$CI_PREFIX" || true
         '''
+
+        sh '''
+    if [ -n "${ECR_REGISTRY:-}" ]; then
+        docker logout "$ECR_REGISTRY"
+    fi
+'''
     }
 }
 }
