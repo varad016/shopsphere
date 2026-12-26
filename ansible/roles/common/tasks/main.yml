@@ -6,5 +6,6 @@
       - unzip
       - tar
       - ca-certificates
+      - acl
     state: present
     update_cache: true
