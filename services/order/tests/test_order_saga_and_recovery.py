@@ -338,8 +338,8 @@ async def test_sqs_down_then_republished_by_multi_replica_recovery(
     assert body["event_status"] == EventStatus.PENDING
     assert drain_sqs_queue(sqs_test_client) == []
 
-    # Restore ElasticMQ endpoint and run two concurrent recovery replicas
-    monkeypatch.setenv("SQS_ENDPOINT_URL", "http://127.0.0.1:9324")
+   # Restore ElasticMQ endpoint and run two concurrent recovery replicas
+    monkeypatch.setenv("SQS_ENDPOINT_URL", sqs_test_client.meta.endpoint_url)
     get_settings.cache_clear()
     get_sqs_client.cache_clear()
 
