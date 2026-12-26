@@ -64,4 +64,17 @@ pipeline {
     }
 }
     }
+
+    post {
+    always {
+        sh '''
+            docker rm -fv \
+                "$CI_PREFIX-postgres" \
+                "$CI_PREFIX-redis" \
+                "$CI_PREFIX-elasticmq" || true
+
+            docker network rm "$CI_PREFIX" || true
+        '''
+    }
+}
 }
