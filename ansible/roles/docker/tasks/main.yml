@@ -9,6 +9,7 @@
     name: docker
     state: started
     enabled: true
+  when: not ansible_check_mode
 
 - name: Add Jenkins user to Docker group
   ansible.builtin.user:
@@ -16,6 +17,7 @@
     groups: docker
     append: true
   notify: Restart Jenkins
+  when: not ansible_check_mode
 
 - name: Apply pending handlers
   ansible.builtin.meta: flush_handlers
@@ -25,7 +27,9 @@
   become_user: jenkins
   register: docker_version
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Display Docker version
   ansible.builtin.debug:
     var: docker_version.stdout_lines
+  when: not ansible_check_mode

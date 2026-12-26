@@ -43,6 +43,7 @@
     state: started
     enabled: true
     daemon_reload: true
+  when: not ansible_check_mode
 
 - name: Apply pending handlers
   ansible.builtin.meta: flush_handlers
@@ -52,3 +53,4 @@
     host: 127.0.0.1
     port: 8080
     timeout: 180
+  when: not ansible_check_mode
