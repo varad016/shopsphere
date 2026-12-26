@@ -88,6 +88,33 @@ pipeline {
         }
     }
 }
+
+        stage('Verify ElasticMQ') {
+    steps {
+        timeout(time: 3, unit: 'MINUTES') {
+            sh '''
+                docker run --rm \
+                    --name "$CI_PREFIX-sqs-check" \
+                    --network "$CI_PREFIX" \
+                    -e AWS_ACCESS_KEY_ID=test \
+                    -e AWS_SECRET_ACCESS_KEY=test \
+                    -e AWS_DEFAULT_REGION=us-east-1 \
+                    -e AWS_EC2_METADATA_DISABLED=true \
+                    -e AWS_MAX_ATTEMPTS=1 \
+                    --entrypoint /bin/sh \
+                    amazon/aws-cli:2.34.17 \
+                    -ec '
+                        until aws --endpoint-url http://elasticmq:9324 \
+                            --cli-connect-timeout 2 \
+                            --cli-read-timeout 2 \
+                            sqs list-queues --no-cli-pager; do
+                            sleep 2
+                        done
+                    '
+            '''
+        }
+    }
+}
     }
 
     post {
