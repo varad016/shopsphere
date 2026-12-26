@@ -63,3 +63,7 @@ backend.hcl
 *.swo
 .DS_Store
 Thumbs.db
+
+# Ansible
+ansible/inventory.ini
+*.retry
