@@ -34,5 +34,34 @@ pipeline {
                 '''
             }
         }
+
+        stage('Start Test Infrastructure') {
+    steps {
+        sh '''
+            docker network create "$CI_PREFIX"
+
+            docker run -d \
+                --name "$CI_PREFIX-postgres" \
+                --network "$CI_PREFIX" \
+                --network-alias postgres \
+                -e POSTGRES_USER=postgres \
+                -e POSTGRES_PASSWORD=test \
+                -e POSTGRES_DB=postgres \
+                postgres:16
+
+            docker run -d \
+                --name "$CI_PREFIX-redis" \
+                --network "$CI_PREFIX" \
+                --network-alias redis \
+                redis:7-alpine
+
+            docker run -d \
+                --name "$CI_PREFIX-elasticmq" \
+                --network "$CI_PREFIX" \
+                --network-alias elasticmq \
+                softwaremill/elasticmq-native:latest
+        '''
+    }
+}
     }
 }
