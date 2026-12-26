@@ -1,0 +1,28 @@
+---
+- name: Ensure AWS CLI v2 is installed
+  ansible.builtin.dnf:
+    name: awscli-2
+    state: present
+
+- name: Verify AWS CLI installation
+  ansible.builtin.command: aws --version
+  become_user: jenkins
+  register: awscli_version
+  changed_when: false
+
+- name: Display AWS CLI version
+  ansible.builtin.debug:
+    var: awscli_version.stdout_lines
+
+- name: Verify AWS IAM identity
+  ansible.builtin.command: >
+    aws sts get-caller-identity
+    --region ap-south-1
+    --no-cli-pager
+  become_user: jenkins
+  register: aws_identity
+  changed_when: false
+
+- name: Display AWS IAM identity
+  ansible.builtin.debug:
+    var: aws_identity.stdout
