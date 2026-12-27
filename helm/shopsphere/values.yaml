@@ -1,0 +1,16 @@
+global:
+  imageRegistry: "ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com"
+  imageTag: "v1"
+  imagePullPolicy: IfNotPresent
+
+frontend:
+  replicaCount: 2
+
+  image:
+    repository: shopsphere/frontend
+
+  containerPort: 80
+
+  service:
+    type: ClusterIP
+    port: 80
