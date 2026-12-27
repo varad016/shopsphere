@@ -2,11 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend-deployment
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
   labels:
     app: frontend
 spec:
-  replicas: 2
+  replicas: {{ .Values.frontend.replicaCount }}
   selector:
     matchLabels:
       app: frontend
@@ -17,35 +17,30 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/frontend:v1
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.frontend.image.repository }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           ports:
-            - containerPort: 80
+            - containerPort: {{ .Values.frontend.containerPort }}
 
           env:
             - name: CATALOG_UPSTREAM
-              value: "catalog:8001"
+              value: {{ .Values.frontend.env.CATALOG_UPSTREAM | quote }}
             - name: ORDER_UPSTREAM
-              value: "order:8002"
+              value: {{ .Values.frontend.env.ORDER_UPSTREAM | quote }}
 
           resources:
-            requests:
-              cpu: "50m"
-              memory: "64Mi"
-            limits:
-              cpu: "200m"
-              memory: "128Mi"
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
 
           readinessProbe:
             httpGet:
-              path: /healthz
-              port: 80
-            initialDelaySeconds: 5
-            periodSeconds: 10
+              path: {{ .Values.frontend.probes.path }}
+              port: {{ .Values.frontend.containerPort }}
+            initialDelaySeconds: {{ .Values.frontend.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.frontend.probes.readiness.periodSeconds }}
 
           livenessProbe:
             httpGet:
-              path: /healthz
-              port: 80
-            initialDelaySeconds: 10
-            periodSeconds: 15
+              path: {{ .Values.frontend.probes.path }}
+              port: {{ .Values.frontend.containerPort }}
+            initialDelaySeconds: {{ .Values.frontend.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.frontend.probes.liveness.periodSeconds }}
