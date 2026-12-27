@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: inventory-migration
+  namespace: shopsphere
+  labels:
+    app: inventory-migration
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app: inventory-migration
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: inventory-migration
+          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/inventory:v1
+          imagePullPolicy: IfNotPresent
+
+          command: ["alembic", "upgrade", "head"]
+
+          envFrom:
+            - configMapRef:
+                name: inventory-config
+            - secretRef:
+                name: inventory-secret
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

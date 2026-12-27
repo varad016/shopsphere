@@ -1,0 +1,38 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catalog-seed
+  namespace: shopsphere
+  labels:
+    app: catalog-seed
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app: catalog-seed
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: catalog-seed
+          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/catalog:v1
+          imagePullPolicy: IfNotPresent
+
+          command: ["python", "-m", "app.seed"]
+
+          envFrom:
+            - configMapRef:
+                name: catalog-config
+            - secretRef:
+                name: catalog-secret
+            - secretRef:
+                name: catalog-seed-secret
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

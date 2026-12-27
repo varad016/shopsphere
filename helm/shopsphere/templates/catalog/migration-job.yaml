@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catalog-migration
+  namespace: shopsphere
+  labels:
+    app: catalog-migration
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app: catalog-migration
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: catalog-migration
+          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/catalog:v1
+          imagePullPolicy: IfNotPresent
+
+          command: ["alembic", "upgrade", "head"]
+
+          envFrom:
+            - configMapRef:
+                name: catalog-config
+            - secretRef:
+                name: catalog-secret
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
