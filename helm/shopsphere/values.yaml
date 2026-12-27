@@ -14,3 +14,26 @@ frontend:
   service:
     type: ClusterIP
     port: 80
+
+  env:
+    CATALOG_UPSTREAM: "catalog:8001"
+    ORDER_UPSTREAM: "order:8002"
+
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+
+  probes:
+    path: /healthz
+
+    readiness:
+      initialDelaySeconds: 5
+      periodSeconds: 10
+
+    liveness:
+      initialDelaySeconds: 10
+      periodSeconds: 15
