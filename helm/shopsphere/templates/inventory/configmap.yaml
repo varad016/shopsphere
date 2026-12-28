@@ -2,12 +2,9 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: inventory-config
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
 data:
-  SERVICE_NAME: "inventory"
-  HOST: "0.0.0.0"
-  PORT: "8003"
-  LOG_LEVEL: "INFO"
-  DB_SCHEMA: "inventory"
-  DB_POOL_SIZE: "10"
-  DB_MAX_OVERFLOW: "10"
+  PORT: {{ .Values.inventory.containerPort | quote }}
+  {{- range $key, $value := .Values.inventory.config }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}

@@ -2,11 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: inventory-deployment
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
   labels:
     app: inventory
 spec:
-  replicas: 2
+  replicas: {{ .Values.inventory.replicaCount }}
   selector:
     matchLabels:
       app: inventory
@@ -17,10 +17,10 @@ spec:
     spec:
       containers:
         - name: inventory
-          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/inventory:v1
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.inventory.image.repository }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           ports:
-            - containerPort: 8003
+            - containerPort: {{ .Values.inventory.containerPort }}
 
           envFrom:
             - configMapRef:
@@ -29,23 +29,18 @@ spec:
                 name: inventory-secret
 
           resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
+            {{- toYaml .Values.inventory.resources | nindent 12 }}
 
           readinessProbe:
             httpGet:
-              path: /health/ready
-              port: 8003
-            initialDelaySeconds: 5
-            periodSeconds: 10
+              path: {{ .Values.inventory.probes.readiness.path }}
+              port: {{ .Values.inventory.containerPort }}
+            initialDelaySeconds: {{ .Values.inventory.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.inventory.probes.readiness.periodSeconds }}
 
           livenessProbe:
             httpGet:
-              path: /health/live
-              port: 8003
-            initialDelaySeconds: 10
-            periodSeconds: 15
+              path: {{ .Values.inventory.probes.liveness.path }}
+              port: {{ .Values.inventory.containerPort }}
+            initialDelaySeconds: {{ .Values.inventory.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.inventory.probes.liveness.periodSeconds }}
