@@ -223,6 +223,10 @@ notificationWorker:
       initialDelaySeconds: 10
       periodSeconds: 15
 
+  migration:
+    backoffLimit: 2
+    activeDeadlineSeconds: 600
+
 ingress:
   className: alb
   annotations:

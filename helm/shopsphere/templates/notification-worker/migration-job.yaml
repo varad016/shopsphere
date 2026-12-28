@@ -2,12 +2,18 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: notification-migration
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
   labels:
     app: notification-migration
+
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+
 spec:
-  backoffLimit: 2
-  activeDeadlineSeconds: 600
+  backoffLimit: {{ .Values.notificationWorker.migration.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.notificationWorker.migration.activeDeadlineSeconds }}
   template:
     metadata:
       labels:
@@ -16,8 +22,8 @@ spec:
       restartPolicy: Never
       containers:
         - name: notification-migration
-          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/notification-worker:v1
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.notificationWorker.image.repository }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
 
           command: ["alembic", "upgrade", "head"]
 
@@ -28,9 +34,4 @@ spec:
                 name: notification-secret
 
           resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
+            {{- toYaml .Values.notificationWorker.resources | nindent 12 }}
