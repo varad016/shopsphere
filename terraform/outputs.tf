@@ -84,3 +84,12 @@ output "jenkins_public_ip" {
 output "jenkins_instance_id" {
   value = module.jenkins.instance_id
 }
+
+#Secrets Manager outputs
+output "secret_arns" {
+  value = module.secrets_manager.secret_arns
+}
+
+output "external_secrets_role_arn" {
+  value = module.secrets_manager.external_secrets_role_arn
+}
