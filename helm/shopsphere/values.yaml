@@ -249,3 +249,17 @@ ingress:
   service:
     name: frontend-service
     port: 80
+
+externalSecrets:
+  enabled: false
+  region: ap-south-1
+  refreshInterval: "1h"
+  secretStoreName: shopsphere-secret-store
+
+  remoteSecrets:
+    catalog: shopsphere/catalog
+    order: shopsphere/order
+    inventory: shopsphere/inventory
+    notification: shopsphere/notification
+    shared: shopsphere/shared
+    catalogSeed: shopsphere/catalog-seed
