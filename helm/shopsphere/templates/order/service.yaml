@@ -2,16 +2,14 @@ apiVersion: v1
 kind: Service
 metadata:
   name: order
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
   labels:
     app: order
-spec: 
-  type: ClusterIP   
+spec:
+  type: {{ .Values.order.service.type }}
   selector:
     app: order
   ports:
     - protocol: TCP
-      port: 8002
-      targetPort: 8002
-  
-
+      port: {{ .Values.order.service.port }}
+      targetPort: {{ .Values.order.containerPort }}

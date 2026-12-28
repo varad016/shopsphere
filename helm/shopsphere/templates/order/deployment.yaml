@@ -2,11 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: order-deployment
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
   labels:
     app: order
 spec:
-  replicas: 2
+  replicas: {{ .Values.order.replicaCount }}
   selector:
     matchLabels:
       app: order
@@ -15,13 +15,13 @@ spec:
       labels:
         app: order
     spec:
-      serviceAccountName: order-sa
+      serviceAccountName: {{ .Values.order.serviceAccount.name }}
       containers:
         - name: order
-          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/order:v1
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.order.image.repository }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           ports:
-            - containerPort: 8002
+            - containerPort: {{ .Values.order.containerPort }}
 
           envFrom:
             - configMapRef:
@@ -30,23 +30,18 @@ spec:
                 name: order-secret
 
           resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
+            {{- toYaml .Values.order.resources | nindent 12 }}
 
           readinessProbe:
             httpGet:
-              path: /health/ready
-              port: 8002
-            initialDelaySeconds: 5
-            periodSeconds: 10
+              path: {{ .Values.order.probes.readiness.path }}
+              port: {{ .Values.order.containerPort }}
+            initialDelaySeconds: {{ .Values.order.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.order.probes.readiness.periodSeconds }}
 
           livenessProbe:
             httpGet:
-              path: /health/live
-              port: 8002
-            initialDelaySeconds: 10
-            periodSeconds: 15
+              path: {{ .Values.order.probes.liveness.path }}
+              port: {{ .Values.order.containerPort }}
+            initialDelaySeconds: {{ .Values.order.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.order.probes.liveness.periodSeconds }}

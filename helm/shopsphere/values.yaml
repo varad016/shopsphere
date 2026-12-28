@@ -80,3 +80,50 @@ catalog:
       path: /health/live
       initialDelaySeconds: 10
       periodSeconds: 15
+
+order:
+  replicaCount: 2
+
+  serviceAccount:
+    name: order-sa
+
+  image:
+    repository: shopsphere/order
+
+  containerPort: 8002
+
+  service:
+    type: ClusterIP
+    port: 8002
+
+  config:
+    SERVICE_NAME: "order"
+    HOST: "0.0.0.0"
+    LOG_LEVEL: "INFO"
+    DB_SCHEMA: "orders"
+    DB_POOL_SIZE: "10"
+    DB_MAX_OVERFLOW: "10"
+    JWT_ALGORITHM: "HS256"
+    CATALOG_BASE_URL: "http://catalog:8001"
+    INVENTORY_BASE_URL: "http://inventory:8003"
+    AWS_REGION: "ap-south-1"
+    SQS_QUEUE_URL: "REPLACE_WITH_SQS_QUEUE_URL"
+
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+
+  probes:
+    readiness:
+      path: /health/ready
+      initialDelaySeconds: 5
+      periodSeconds: 10
+
+    liveness:
+      path: /health/live
+      initialDelaySeconds: 10
+      periodSeconds: 15
