@@ -2,11 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: catalog-deployment
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
   labels:
     app: catalog
 spec:
-  replicas: 2
+  replicas: {{ .Values.catalog.replicaCount }}
   selector:
     matchLabels:
       app: catalog
@@ -17,10 +17,10 @@ spec:
     spec:
       containers:
         - name: catalog
-          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/catalog:v1
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.catalog.image.repository }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           ports:
-            - containerPort: 8001
+            - containerPort: {{ .Values.catalog.containerPort }}
 
           envFrom:
             - configMapRef:
@@ -29,23 +29,18 @@ spec:
                 name: catalog-secret
 
           resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
+            {{- toYaml .Values.catalog.resources | nindent 12 }}
 
           readinessProbe:
             httpGet:
-              path: /health/ready
-              port: 8001
-            initialDelaySeconds: 5
-            periodSeconds: 10
+              path: {{ .Values.catalog.probes.readiness.path }}
+              port: {{ .Values.catalog.containerPort }}
+            initialDelaySeconds: {{ .Values.catalog.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.catalog.probes.readiness.periodSeconds }}
 
           livenessProbe:
             httpGet:
-              path: /health/live
-              port: 8001
-            initialDelaySeconds: 10
-            periodSeconds: 15
+              path: {{ .Values.catalog.probes.liveness.path }}
+              port: {{ .Values.catalog.containerPort }}
+            initialDelaySeconds: {{ .Values.catalog.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.catalog.probes.liveness.periodSeconds }}
