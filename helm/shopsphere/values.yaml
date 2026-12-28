@@ -85,6 +85,11 @@ catalog:
     backoffLimit: 2
     activeDeadlineSeconds: 600
 
+  seed:
+    enabled: false
+    backoffLimit: 2
+    activeDeadlineSeconds: 600
+
 order:
   replicaCount: 2
 
