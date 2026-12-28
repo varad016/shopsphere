@@ -132,6 +132,10 @@ order:
       initialDelaySeconds: 10
       periodSeconds: 15
 
+  migration:
+    backoffLimit: 2
+    activeDeadlineSeconds: 600
+
 inventory:
   replicaCount: 2
 
