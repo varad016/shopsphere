@@ -3,6 +3,8 @@ kind: ConfigMap
 metadata:
   name: inventory-config
   namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
 data:
   PORT: {{ .Values.inventory.containerPort | quote }}
   {{- range $key, $value := .Values.inventory.config }}

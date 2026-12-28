@@ -3,6 +3,8 @@ kind: ConfigMap
 metadata:
   name: notification-config
   namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
 data:
   PORT: {{ .Values.notificationWorker.containerPort | quote }}
   {{- range $key, $value := .Values.notificationWorker.config }}
