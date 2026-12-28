@@ -38,7 +38,7 @@ frontend:
       initialDelaySeconds: 10
       periodSeconds: 15
 
-  catalog:
+catalog:
   replicaCount: 2
 
   image:
