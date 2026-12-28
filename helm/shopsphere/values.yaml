@@ -81,6 +81,10 @@ catalog:
       initialDelaySeconds: 10
       periodSeconds: 15
 
+  migration:
+    backoffLimit: 2
+    activeDeadlineSeconds: 600
+
 order:
   replicaCount: 2
 
