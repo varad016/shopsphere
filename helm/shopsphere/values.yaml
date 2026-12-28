@@ -166,3 +166,47 @@ inventory:
       path: /health/live
       initialDelaySeconds: 10
       periodSeconds: 15
+
+notificationWorker:
+  replicaCount: 2
+
+  serviceAccount:
+    name: notification-sa
+
+  image:
+    repository: shopsphere/notification-worker
+
+  containerPort: 8004
+
+  service:
+    type: ClusterIP
+    port: 8004
+
+  config:
+    SERVICE_NAME: "notification-worker"
+    HOST: "0.0.0.0"
+    LOG_LEVEL: "INFO"
+    DB_SCHEMA: "notifications"
+    DB_POOL_SIZE: "5"
+    DB_MAX_OVERFLOW: "5"
+    AWS_REGION: "ap-south-1"
+    SQS_QUEUE_URL: "REPLACE_WITH_SQS_QUEUE_URL"
+
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+
+  probes:
+    readiness:
+      path: /health/ready
+      initialDelaySeconds: 5
+      periodSeconds: 10
+
+    liveness:
+      path: /health/live
+      initialDelaySeconds: 10
+      periodSeconds: 15

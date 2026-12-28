@@ -2,11 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: notification-deployment
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
   labels:
     app: notification
 spec:
-  replicas: 2
+  replicas: {{ .Values.notificationWorker.replicaCount }}
   selector:
     matchLabels:
       app: notification
@@ -15,13 +15,13 @@ spec:
       labels:
         app: notification
     spec:
-      serviceAccountName: notification-sa
+      serviceAccountName: {{ .Values.notificationWorker.serviceAccount.name }}
       containers:
         - name: notification
-          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/notification-worker:v1
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.notificationWorker.image.repository }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           ports:
-            - containerPort: 8004
+            - containerPort: {{ .Values.notificationWorker.containerPort }}
 
           envFrom:
             - configMapRef:
@@ -30,23 +30,18 @@ spec:
                 name: notification-secret
 
           resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
+            {{- toYaml .Values.notificationWorker.resources | nindent 12 }}
 
           readinessProbe:
             httpGet:
-              path: /health/ready
-              port: 8004
-            initialDelaySeconds: 5
-            periodSeconds: 10
+              path: {{ .Values.notificationWorker.probes.readiness.path }}
+              port: {{ .Values.notificationWorker.containerPort }}
+            initialDelaySeconds: {{ .Values.notificationWorker.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.notificationWorker.probes.readiness.periodSeconds }}
 
           livenessProbe:
             httpGet:
-              path: /health/live
-              port: 8004
-            initialDelaySeconds: 10
-            periodSeconds: 15
+              path: {{ .Values.notificationWorker.probes.liveness.path }}
+              port: {{ .Values.notificationWorker.containerPort }}
+            initialDelaySeconds: {{ .Values.notificationWorker.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.notificationWorker.probes.liveness.periodSeconds }}
