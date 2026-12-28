@@ -37,3 +37,46 @@ frontend:
     liveness:
       initialDelaySeconds: 10
       periodSeconds: 15
+
+  catalog:
+  replicaCount: 2
+
+  image:
+    repository: shopsphere/catalog
+
+  containerPort: 8001
+
+  service:
+    type: ClusterIP
+    port: 8001
+
+  config:
+    SERVICE_NAME: "catalog"
+    HOST: "0.0.0.0"
+    LOG_LEVEL: "INFO"
+    DB_SCHEMA: "catalog"
+    DB_POOL_SIZE: "10"
+    DB_MAX_OVERFLOW: "10"
+    JWT_ALGORITHM: "HS256"
+    JWT_EXPIRE_MINUTES: "60"
+    PRODUCT_CACHE_TTL_SECONDS: "300"
+    CART_TTL_SECONDS: "86400"
+
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+
+  probes:
+    readiness:
+      path: /health/ready
+      initialDelaySeconds: 5
+      periodSeconds: 10
+
+    liveness:
+      path: /health/live
+      initialDelaySeconds: 10
+      periodSeconds: 15
