@@ -210,3 +210,16 @@ notificationWorker:
       path: /health/live
       initialDelaySeconds: 10
       periodSeconds: 15
+
+ingress:
+  className: alb
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+  path: /
+  pathType: Prefix
+  service:
+    name: frontend-service
+    port: 80
