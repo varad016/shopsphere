@@ -184,6 +184,11 @@ inventory:
     backoffLimit: 2
     activeDeadlineSeconds: 600
 
+  seed:
+    enabled: false
+    backoffLimit: 2
+    activeDeadlineSeconds: 600
+
 notificationWorker:
   replicaCount: 2
 

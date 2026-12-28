@@ -1,13 +1,20 @@
+{{- if .Values.inventory.seed.enabled }}
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: inventory-seed
-  namespace: shopsphere
+  namespace: {{ .Release.Namespace }}
   labels:
     app: inventory-seed
+
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+
 spec:
-  backoffLimit: 2
-  activeDeadlineSeconds: 600
+  backoffLimit: {{ .Values.inventory.seed.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.inventory.seed.activeDeadlineSeconds }}
   template:
     metadata:
       labels:
@@ -16,8 +23,8 @@ spec:
       restartPolicy: Never
       containers:
         - name: inventory-seed
-          image: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shopsphere/inventory:v1
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.inventory.image.repository }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
 
           command: ["python", "-m", "app.seed"]
 
@@ -28,9 +35,5 @@ spec:
                 name: inventory-secret
 
           resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
+            {{- toYaml .Values.inventory.resources | nindent 12 }}
+{{- end }}
