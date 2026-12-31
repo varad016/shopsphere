@@ -1,7 +1,7 @@
 #IAM Policy for AWS Load Balancer Controller
 resource "aws_iam_policy" "alb_controller" {
   name        = "${var.project_name}-alb-controller-policy"
-  description = "IAM policy for AWS Load Balancer Controller"
+  description = "IAM policy for AWS Load Balancer Controller v3.8.0"
 
   policy = file("${path.module}/policies/alb-controller-policy.json")
 }
