@@ -267,6 +267,247 @@ pipeline {
                 '''
             }
         }
+
+        stage('Update GitOps Repository') {
+            environment {
+                GITOPS_REPO_URL    = 'https://github.com/varad016/shopsphere-gitops.git'
+                GITOPS_BRANCH      = 'main'
+                GITOPS_VALUES_FILE = 'helm/shopsphere/values-production.yaml'
+            }
+            steps {
+                withCredentials([
+                    gitUsernamePassword(
+                        credentialsId: 'shopsphere-gitops',
+                        gitToolName: 'Default'
+                    )
+                ]) {
+                    sh '''#!/bin/bash
+                        set -euo pipefail
+
+                        : "${ECR_REGISTRY:?ECR_REGISTRY is not set}"
+                        IMAGE_TAG="$(git rev-parse HEAD)-${BUILD_NUMBER}"
+                        export IMAGE_TAG
+
+                        if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}-[0-9]+$ ]]; then
+                            echo "ERROR: Unexpected IMAGE_TAG format: '$IMAGE_TAG'" >&2
+                            exit 1
+                        fi
+
+                        GITOPS_DIR="$(mktemp -d)"
+                        trap 'rm -rf "$GITOPS_DIR"' EXIT
+
+                        GIT_TERMINAL_PROMPT=0 git clone \
+                            --branch "$GITOPS_BRANCH" \
+                            --single-branch \
+                            "$GITOPS_REPO_URL" \
+                            "$GITOPS_DIR"
+
+                        VALUES_PATH="$GITOPS_DIR/$GITOPS_VALUES_FILE"
+                        export VALUES_PATH
+
+                        python3 - <<'EOF'
+import os
+import re
+import sys
+
+values_path = os.environ["VALUES_PATH"]
+expected_registry = os.environ["ECR_REGISTRY"]
+new_tag = os.environ["IMAGE_TAG"]
+
+if not os.path.isfile(values_path):
+    sys.exit(f"ERROR: Target values file not found: {values_path}")
+
+with open(values_path, "r", encoding="utf-8", newline="") as f:
+    raw = f.read()
+
+if not raw.strip():
+    sys.exit(f"ERROR: Target values file is empty: {values_path}")
+
+lines = raw.splitlines(keepends=True)
+
+def split_ending(line: str) -> tuple[str, str]:
+    crlf = chr(13) + chr(10)
+    lf = chr(10)
+    if line.endswith(crlf):
+        return line[:-2], crlf
+    if line.endswith(lf):
+        return line[:-1], lf
+    return line, ""
+
+def parse_scalar(raw_val: str, field: str, lineno: int) -> tuple[str, str, str]:
+    """Return (value, quote_char_or_empty, trailing_suffix_with_comment)."""
+    bs = chr(92)
+    tab = chr(9)
+    ws = " " + tab
+    if not raw_val:
+        sys.exit(f"ERROR: Missing scalar value for global.{field} on line {lineno}")
+    if raw_val[0] in ("|", ">", "{", "[", "&", "*"):
+        sys.exit(f"ERROR: global.{field} on line {lineno} must be a plain or quoted scalar")
+
+    if raw_val[0] in ('"', "'"):
+        q = raw_val[0]
+        i = 1
+        while i < len(raw_val):
+            if q == '"' and raw_val[i] == bs:
+                i += 2
+                continue
+            if raw_val[i] == q:
+                val = raw_val[1:i]
+                tail = raw_val[i + 1:]
+                if tail.strip() and not tail.lstrip().startswith("#"):
+                    sys.exit(f"ERROR: Unexpected trailing content for global.{field} on line {lineno}")
+                return val, q, tail
+            i += 1
+        sys.exit(f"ERROR: Unterminated quote for global.{field} on line {lineno}")
+
+    # Unquoted scalar: inline comment starts at whitespace followed by '#'
+    comment_idx = None
+    for i, ch in enumerate(raw_val):
+        if ch == "#" and i > 0 and raw_val[i - 1] in ws:
+            comment_idx = i
+            while comment_idx > 0 and raw_val[comment_idx - 1] in ws:
+                comment_idx -= 1
+            break
+    if comment_idx is not None:
+        val = raw_val[:comment_idx].rstrip(ws)
+        tail = raw_val[comment_idx:]
+    else:
+        val = raw_val.rstrip(ws)
+        tail = ""
+    if not val:
+        sys.exit(f"ERROR: Empty value for global.{field} on line {lineno}")
+    return val, "", tail
+
+tab = chr(9)
+space_tab = " " + tab
+seen_doc_start = False
+global_count = 0
+in_global = False
+global_indent = None
+registry_matches = []
+tag_matches = []
+current_global_key = None
+
+key_re = re.compile(r"^([ ]*)([A-Za-z0-9_.-]+):(.*)$")
+
+for idx, line in enumerate(lines):
+    lineno = idx + 1
+    body, _ = split_ending(line)
+    stripped = body.strip()
+
+    if not stripped or stripped.startswith("#"):
+        continue
+
+    if stripped == "---":
+        if seen_doc_start or global_count > 0 or idx > 0:
+            sys.exit(f"ERROR: Multi-document YAML is not supported (line {lineno})")
+        seen_doc_start = True
+        continue
+
+    if stripped == "...":
+        sys.exit(f"ERROR: Multi-document YAML end marker is not supported (line {lineno})")
+
+    leading = body[: len(body) - len(body.lstrip(space_tab))]
+    if tab in leading:
+        sys.exit(f"ERROR: Tab indentation is not supported in YAML (line {lineno})")
+    indent = len(leading)
+
+    if indent == 0:
+        in_global = False
+        current_global_key = None
+        m = key_re.match(body)
+        if not m:
+            sys.exit(f"ERROR: Unexpected top-level YAML syntax on line {lineno}")
+        top_key = m.group(2)
+        rest = m.group(3).lstrip(" ")
+        if top_key == "global":
+            global_count += 1
+            if global_count > 1:
+                sys.exit(f"ERROR: Duplicate top-level 'global' key on line {lineno}")
+            if rest and not rest.startswith("#"):
+                sys.exit(f"ERROR: Top-level 'global' must be a mapping (line {lineno})")
+            in_global = True
+            global_indent = None
+        continue
+
+    if not in_global:
+        continue
+
+    if global_indent is None:
+        global_indent = indent
+    elif indent < global_indent:
+        sys.exit(f"ERROR: Malformed indentation inside 'global' block on line {lineno}")
+    elif indent > global_indent:
+        if current_global_key in ("imageRegistry", "imageTag"):
+            sys.exit(f"ERROR: global.{current_global_key} must be a scalar, not a nested mapping/list (line {lineno})")
+        continue
+
+    m = key_re.match(body)
+    if not m:
+        sys.exit(f"ERROR: Malformed mapping entry inside 'global' block on line {lineno}")
+    sub_key = m.group(2)
+    current_global_key = sub_key
+    raw_after_colon = m.group(3)
+    ws_after_colon = raw_after_colon[: len(raw_after_colon) - len(raw_after_colon.lstrip(" "))]
+    raw_val = raw_after_colon[len(ws_after_colon):].rstrip(space_tab)
+
+    if sub_key == "imageRegistry":
+        val, q, tail = parse_scalar(raw_val, "imageRegistry", lineno)
+        registry_matches.append((idx, lineno, val))
+    elif sub_key == "imageTag":
+        val, q, tail = parse_scalar(raw_val, "imageTag", lineno)
+        tag_matches.append((idx, lineno, leading, ws_after_colon, val, q, tail))
+
+if global_count != 1:
+    sys.exit("ERROR: Missing top-level 'global' mapping in values-production.yaml")
+if len(registry_matches) != 1:
+    sys.exit(f"ERROR: Expected exactly 1 global.imageRegistry entry, found {len(registry_matches)}")
+if len(tag_matches) != 1:
+    sys.exit(f"ERROR: Expected exactly 1 global.imageTag entry, found {len(tag_matches)}")
+
+actual_registry = registry_matches[0][2]
+if "ACCOUNT_ID" in actual_registry or "REPLACE_WITH" in actual_registry:
+    sys.exit(
+        f"ERROR: global.imageRegistry is still a placeholder ('{actual_registry}'); "
+        f"expected '{expected_registry}'"
+    )
+if actual_registry != expected_registry:
+    sys.exit(
+        f"ERROR: global.imageRegistry mismatch: configured '{actual_registry}', "
+        f"build pushed to '{expected_registry}'"
+    )
+
+idx, lineno, leading, ws_after_colon, current_tag, quote_char, tail = tag_matches[0]
+if current_tag == new_tag:
+    print(f"global.imageTag is already '{new_tag}'; skipping commit and push.")
+    sys.exit(0)
+
+_, ending = split_ending(lines[idx])
+out_quote = quote_char if quote_char else '"'
+sep = ws_after_colon if ws_after_colon else " "
+lines[idx] = f"{leading}imageTag:{sep}{out_quote}{new_tag}{out_quote}{tail}{ending}"
+
+with open(values_path, "w", encoding="utf-8", newline="") as f:
+    f.writelines(lines)
+
+print(f"Updated global.imageTag from '{current_tag}' to '{new_tag}' in {values_path}")
+EOF
+
+                        if git -C "$GITOPS_DIR" diff --quiet -- "$GITOPS_VALUES_FILE"; then
+                            echo "No changes to commit in GitOps repository."
+                            exit 0
+                        fi
+
+                        git -C "$GITOPS_DIR" config user.name "shopsphere-jenkins"
+                        git -C "$GITOPS_DIR" config user.email "jenkins@shopsphere.local"
+
+                        git -C "$GITOPS_DIR" add -- "$GITOPS_VALUES_FILE"
+                        git -C "$GITOPS_DIR" commit -m "chore(deploy): release ShopSphere ${IMAGE_TAG}"
+                        git -C "$GITOPS_DIR" push origin "HEAD:${GITOPS_BRANCH}"
+                    '''
+                }
+            }
+        }
     }
 
     post {
