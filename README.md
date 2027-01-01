@@ -25,3 +25,7 @@ See [docs/design.md](docs/design.md) for API contracts, database schemas, SQS me
 
 
 Terraform : for IaC
+
+## Production Helm Chart Ownership
+
+The authoritative production application Helm chart lives in the separate GitOps repository (`shopsphere-gitops/helm/shopsphere`). The copy under `helm/shopsphere/` in this repository is retained for reference and is intentionally not kept in sync with GitOps-only monitoring configurations (`ServiceMonitor`, named `http` Service ports, and `monitoring:` values).
